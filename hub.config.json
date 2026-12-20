@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "unremembered",
+  "title": "SCP: Unremembered",
+  "description": "Command the last people standing in a winter valley as a silent bell makes everyone forget.",
+  "version": "0.1",
+  "launchPath": "./",
+  "image": "cover.svg",
+  "standalone": true,
+  "profileSaves": 1,
+  "hubs": {
+    "switch": false,
+    "benny": false
+  }
+}

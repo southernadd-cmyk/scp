@@ -1,0 +1,10 @@
+{
+  "name": "scp-unremembered",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A switch-accessible strategy game set in the world of the SCP Foundation.",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "license": "SEE LICENSE IN README.md"
+}

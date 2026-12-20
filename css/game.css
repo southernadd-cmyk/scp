@@ -1,0 +1,96 @@
+/* SCP: Unremembered. One screen at a time, no scrolling above 600 x 420. */
+:root {
+  --bg: #11161d;
+  --surface: #1b232d;
+  --line: #3a4757;
+  --text: #eef2f6;
+  --dim: #b9c4d0;
+  --highlight: #ffd23f;
+  --hl-fill: #3b3a1c;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --base: 18px;
+}
+html.large-text { --base: 22px; }
+html.hc {
+  --bg: #000; --surface: #000; --line: #fff; --text: #fff; --dim: #fff; --hl-fill: #000;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--base); line-height: 1.4; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#app { display: flex; flex-direction: column; height: 100%; max-width: 1280px; margin: 0 auto; padding: 10px 16px; gap: 8px; }
+
+#bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
+#bar p { margin: 0; }
+#game-name { font-weight: 800; letter-spacing: .04em; }
+#scan-status { font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+
+#screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#screen-title { font-size: 1.5rem; margin: 4px 0 0; outline: none; }
+#body { color: var(--text); }
+#body p { margin: 0 0 .6em; max-width: 46em; }
+#body .note { color: var(--dim); }
+
+/* Menus: one column of large buttons. */
+#choices { display: flex; flex-direction: column; gap: 10px; max-width: 34rem; width: 100%; }
+#choices.many { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 64rem; }
+@media (max-width: 600px) { #choices.many { display: flex; } }
+.btn {
+  font: inherit; font-weight: 700; text-align: left;
+  min-height: 56px; padding: 10px 18px;
+  color: var(--text); background: var(--surface);
+  border: 2px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.btn:hover { border-color: var(--dim); }
+.btn:focus-visible { outline: 4px solid var(--highlight); outline-offset: 2px; }
+
+/* The scan highlight: colour and thickness together. Paused (the brake) is a dotted outline. */
+.btn.scan-hi { outline: 6px solid var(--highlight); outline-offset: -3px; background: var(--hl-fill); border-color: var(--highlight); }
+.btn.scan-hi.scan-paused { outline-style: dotted; }
+html.hc .btn { border: 2px solid #fff; background: #000; color: #fff; }
+html.hc .btn.scan-hi { background: var(--highlight); color: #000; outline: 6px solid #fff; }
+
+/* The view: the landscape on top, its description, then the play choices in a row. */
+body.in-view #choices { flex-direction: row; flex-wrap: wrap; max-width: none; }
+body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
+#stage { flex: 1; min-height: 0; display: flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+#stage[hidden] { display: none; }
+#view { width: 100%; height: 100%; display: block; }
+#status { margin: 0; min-height: 1.4em; font-weight: 600; }
+
+/* Tablets: buttons at least 64 px tall (Benny's visual rules). */
+@media (min-width: 601px) and (max-width: 1099px) and (min-height: 900px) { .btn { min-height: 64px; } }
+@media (max-height: 600px) and (min-width: 601px) {
+  #app { padding: 6px 12px; gap: 4px; }
+  #screen-title { font-size: 1.2rem; }
+  #choices { gap: 6px; }
+  .btn { min-height: 44px; padding: 6px 14px; }
+  /* Short windows: short lists sit in a row, so the words above them keep their room. */
+  #choices:not(.many) { flex-direction: row; flex-wrap: wrap; max-width: none; }
+  #choices:not(.many) .btn { flex: 1 1 12rem; text-align: center; }
+  html.large-text { --base: 20px; }
+}
+@media (max-width: 600px) {
+  #app { padding: 8px; }
+  body.in-view #choices .btn { flex-basis: 40%; }
+  #scan-status { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (forced-colors: active) {
+  .btn.scan-hi { outline: 6px solid Highlight; forced-color-adjust: none; }
+}
+/* The shortest windows the hub supports without scrolling (420 px tall). */
+@media (max-height: 460px) and (min-width: 601px) {
+  html.large-text { --base: 19px; }
+  #bar { padding-bottom: 2px; }
+  #body p { margin-bottom: .35em; }
+}
+/* Narrow or very short windows may scroll (switch hub accessibility.md §5): let the page grow
+   instead of squeezing the screen, so nothing overlaps. */
+@media (max-width: 600px), (max-height: 419px) {
+  html, body { height: auto; min-height: 100%; }
+  #app { height: auto; min-height: 100vh; }
+  #screen { flex: none; }
+  #stage { flex: none; height: 45vh; min-height: 160px; }
+}

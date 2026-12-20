@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <title>SCP: Unremembered</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16202c"/><stop offset="1" stop-color="#5d6b7a"/></linearGradient>
+    <linearGradient id="veil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c8cd" stop-opacity="0"/><stop offset=".6" stop-color="#c3c8cd" stop-opacity=".45"/><stop offset="1" stop-color="#c3c8cd" stop-opacity=".15"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <path d="M0 230 L70 170 L130 205 L210 140 L290 200 L360 150 L450 210 L530 160 L640 215 L640 360 L0 360z" fill="#7d8a97"/>
+  <rect y="240" width="640" height="120" fill="#a9b3bc"/>
+  <g fill="#18302a"><path d="M60 270l18-60 18 60z"/><path d="M90 275l16-52 16 52z"/><path d="M500 268l18-58 18 58z"/><path d="M530 274l15-50 15 50z"/></g>
+  <path d="M320 70c-34 0-52 30-52 68v38l-16 22h136l-16-22v-38c0-38-18-68-52-68z" fill="#2a3340" stroke="#d6dbe0" stroke-width="3"/>
+  <rect x="312" y="52" width="16" height="20" rx="4" fill="#2a3340" stroke="#d6dbe0" stroke-width="3"/>
+  <rect width="640" height="360" fill="url(#veil)"/>
+  <text x="320" y="320" text-anchor="middle" font-family="system-ui, Arial, sans-serif" font-size="38" font-weight="800" fill="#11161d">SCP: UNREMEMBERED</text>
+</svg>
