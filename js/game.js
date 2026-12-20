@@ -125,9 +125,15 @@
       spec = { ...spec, title: w(spec.title), status: w(spec.status), say: w(spec.say),
         paragraphs: (spec.paragraphs || []).map(p => typeof p === 'string' ? w(p) : { ...p, text: w(p.text) }),
         choices: spec.choices.map(c => ({ ...c, label: w(c.label), speak: w(c.speak) })) };
-      // On the view, the highlight starts on the choice the task needs.
-      const st = R.Dr.step(campaign);
-      if (spec.view && !spec.redraw && !spec.drillPage && spec.keepId == null && st && spec.choices.some(c => c.id === st.target)) spec.keepId = st.target;
+      // The coach: on every screen of the drill, the one choice to make next. The highlight starts
+      // on it, and it is said after the screen.
+      const tip = !spec.drillPage ? R.Dr.coach(campaign, spec.choices) : null;
+      if (tip) {
+        spec = { ...spec, coach: tip.text };
+        if (spec.redraw) spec.focusId = tip.target; else spec.keepId = tip.target;
+        if (spec.say) spec.say = spec.say + ' Next: ' + tip.text;
+        else if (!spec.redraw) spec.say = spec.title + '. Next: ' + tip.text;
+      }
     }
     const fresh = !spec.redraw;
     current = spec;
@@ -162,8 +168,10 @@
     box.replaceChildren(...items.map(i => i.el));
     // The help line only takes room on screens whose choices have help. In the drill, on the view,
     // it shows the task while nothing is highlighted.
-    helpIdle = inDrill() && spec.view && !spec.drillPage && !spec.plain && R.Dr.step(campaign) ? 'Task: ' + R.Dr.step(campaign).task : '';
-    $('help').hidden = !items.some(i => i.el.dataset.help) && !helpIdle; $('help').textContent = helpIdle;
+    // In the drill, the coach's line takes the help line's place.
+    helpIdle = '';
+    $('coach').hidden = !spec.coach; $('coach-text').textContent = spec.coach || '';
+    $('help').hidden = !!spec.coach || !items.some(i => i.el.dataset.help); $('help').textContent = '';
     // Long lists split into two columns, read top to bottom then left to right, so they never scroll.
     const many = !spec.view && items.length > 6;
     box.classList.toggle('many', many);
@@ -301,11 +309,14 @@
   // A step's page: what it teaches, with a picture (or the anomaly in the view), then the task.
   function showDrillStep(st, then) {
     const n = campaign.drill.step + 1, total = R.Dr.STEPS.length;
-    const read = st.title + '. ' + st.text.join(' ') + ' Your task: ' + st.task;
+    // The task, as numbered steps; the coach then leads through them one choice at a time.
+    const how = st.task.map((t, i) => (i + 1) + '. ' + t);
+    const read = st.title + '. ' + st.text.join(' ') + ' What to do: ' + how.join(' ');
     show({
       title: st.title, drillPage: true, view: !!st.scene, scene: st.scene, panel: st.panel, alt: st.alt,
-      paragraphs: st.text, label: 'Winter drill · ' + n + ' of ' + total, stamp: n === 1 ? 'Training' : null,
-      status: 'Your task: ' + st.task, say: drillWords(read),
+      paragraphs: [...st.text, { text: 'What to do:', className: 'how-head' }, ...how.map(t => ({ text: t, className: 'how' }))],
+      label: 'Winter drill · ' + n + ' of ' + total, stamp: n === 1 ? 'Training' : null,
+      status: 'Then follow the Next line, one choice at a time.', say: drillWords(read),
       choices: [
         ...(st.open === 'guide' ? [{ id: 'guide', label: 'Open the field guide', act: () => showGuide(0, () => { drillNote('guide'); then(); }) }] : []),
         { id: 'next', label: 'Continue', act: then },
@@ -331,7 +342,9 @@
   function showGuide(i, back) {
     const G = GameText.FIELD_GUIDE, p = G[i], n = G.length, next = (i + 1) % n, read = p.title + '. ' + p.text.join(' ');
     show({
-      title: p.title, view: true, scene: p.kind, plain: true, paragraphs: p.text, say: read, keepId: i > 0 ? 'next' : null,
+      title: p.title, view: true, scene: p.kind, plain: true, paragraphs: p.text, say: read,
+      // In the drill: look through every page, then Back (highlighted on the last page).
+      ...(inDrill() ? { coach: i < n - 1 ? 'Choose Next to see the next one (' + (i + 1) + ' of ' + n + ').' : 'That\'s all of them. Choose Back.', keepId: i < n - 1 ? 'next' : 'back' } : { keepId: i > 0 ? 'next' : null }),
       status: 'Field guide, page ' + (i + 1) + ' of ' + n,
       choices: [
         { id: 'next', label: 'Next: ' + G[next].short, act: () => showGuide(next, back) },
@@ -640,6 +653,7 @@
     showView('actions', [note, R.D.whereIs(m, c.x, c.y) + '. ' + R.D.view(campaign, m, c)].join(' '), false, note);
   }
   function showMap() {
+    drillNote('map');
     const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c), seen = R.Rt.seenHushed(campaign);
     const words = [W0(c) + ' is ' + R.D.whereIs(m, c.x, c.y) + '.',
       seen.length ? 'Your commanders can see ' + seen.length + (seen.length === 1 ? ' group' : ' groups') + ' of the Hushed.' : 'None of your commanders can see the Hushed.',
@@ -801,7 +815,7 @@
     const ids = campaign.files, size = 5, pages = Math.max(1, Math.ceil(ids.length / size)), p = Math.min(page, pages - 1);
     const choices = ids.slice(p * size, p * size + size).map(id => {
       const f = R.F.get(id);
-      return { id: 'f-' + id, label: f.title, act: () => { drillNote('file'); $('status').textContent = f.text; speech.speak(f.title + '. ' + f.text); } };
+      return { id: 'f-' + id, label: f.title, act: () => { drillNote('file'); if (inDrill()) show({ ...current, redraw: true, say: null, status: undefined }); $('status').textContent = f.text; speech.speak(f.title + '. ' + f.text); } };
     });
     if (pages > 1) choices.push({ id: 'more', label: 'More files', act: () => showFiles((p + 1) % pages, 'more') });
     choices.push({ id: 'back', label: 'Back', act: () => showPause('files') });

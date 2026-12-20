@@ -131,3 +131,25 @@ test('every choice on the play screens and in Actions has a help line', () => {
   assert.equal(T.FIELD_GUIDE.length, Dr.SCENE_KINDS.length);
   for (const g of T.FIELD_GUIDE) assert.ok(Dr.SCENE_KINDS.includes(g.kind), g.kind);
 });
+
+test('the coach names one choice on the screen, and walks Mara to the hut by turns and steps', () => {
+  const s = Dr.create(7);
+  const map = M.generate(7, 'range');
+  const VIEW = ['move', 'right', 'left', 'actions', 'commanders', 'night', 'pause'].map(id => ({ id, label: id }));
+  let tip = Dr.coach(s, VIEW);
+  assert.ok(['right', 'left'].includes(tip.target));
+  // Off the way (a menu the step doesn't need), it points back.
+  tip = Dr.coach(s, [{ id: 'objectives', label: 'Objectives' }, { id: 'continue', label: 'Continue' }]);
+  assert.strictEqual(tip.target, 'continue');
+  // Step 2: follow the coach on the view alone until Mara stands at the hut.
+  W.get(s, 'mara').facing = 2; s.drill.seen.push('turn'); Dr.advance(s);
+  const hut = W.placeById('hut'), mara = W.get(s, 'mara');
+  for (let i = 0; i < 20 && !(mara.x === hut.x && mara.y === hut.y); i++) {
+    tip = Dr.coach(s, VIEW);
+    if (tip.target === 'move') assert.ok(W.move(s, map, mara).ok, 'the coach only says Move ahead when the way is open');
+    else mara.facing = (mara.facing + (tip.target === 'right' ? 1 : 7)) % 8;
+  }
+  assert.deepStrictEqual([mara.x, mara.y], [hut.x, hut.y]);
+  assert.ok(Dr.STEPS.every(st => Array.isArray(st.task) && st.task.length && typeof st.plan === 'function'));
+  M.useLayout('valley');
+});
