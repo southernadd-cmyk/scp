@@ -18,6 +18,13 @@ window.layoutAudit = async function () {
   const problems = [];
   // Each screen is measured with the longest help line any of its choices can show.
   const measure = name => {
+    if (name.startsWith('how to play')) {
+      const clips = document.querySelectorAll('.guide-clips > svg');
+      if ([...clips].some(el => !el.clientWidth || !el.clientHeight))
+        problems.push(name + ' hidden screenshot detail');
+      if (document.querySelector('#choices').getBoundingClientRect().bottom > document.querySelector('#status').getBoundingClientRect().top + 1)
+        problems.push(name + ' controls overlap status');
+    }
     const help = document.getElementById('help');
     help.textContent = [...document.querySelectorAll('#choices .btn')].map(b => b.dataset.help || '').sort((a, b) => b.length - a.length)[0] || '';
     measureNow(name);

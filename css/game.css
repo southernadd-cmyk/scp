@@ -162,20 +162,28 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
   #stage { flex: none; height: 45vh; min-height: 160px; }
 }
 
-/* Keep the entire game frame visible, including the status and switch controls. */
-#panel:has(img) { position: relative; width: 42%; aspect-ratio: auto; }
-#panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-#page:has(#panel img):not(:has(#body p)) #panel { width: 100%; max-width: none; height: auto; }
-#page:has(#panel img):not(:has(#body p)) #body { display: none; }
-@media (max-width: 600px) {
-  #panel:has(img) { width: 100%; max-width: none; }
-  #page:has(#panel img):not(:has(#body p)) #panel { height: 60vh; }
+.manual #panel {
+  position: relative; width: 43%; max-width: 43%; aspect-ratio: auto;
+  background: var(--bg); border: none;
 }
-@media (max-width: 1100px), (max-height: 699px) {
-  .manual #panel:has(img) { display:none; }
+.guide-clips {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 6px;
+}
+#panel .guide-clips > svg {
+  width: 100%; height: auto; min-height: 0; overflow: hidden;
+}
+@media (max-width: 600px) {
+  .manual #panel { width: 100%; max-width: none; height: 30vh; }
 }
   .manual #doc-label { display:none; }
   .manual #screen { gap:4px; }
   .manual #body p { margin-bottom:.25em; }
   .manual #choices:not(.many) { display:flex; flex-direction:row; max-width:none; flex-wrap:wrap; gap:4px; }
   .manual #choices:not(.many) .btn { flex:1 1 auto; padding:5px; text-align:center; }
+.manual #page.with-panel #body { align-self: center; }
+@media (min-width: 601px) and (max-width: 799px) and (max-height: 560px) {
+  .manual #panel { width: 31%; }
+  .manual #body { line-height: 1.25; }
+  .manual #page { gap: 8px; }
+}
