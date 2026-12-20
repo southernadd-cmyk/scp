@@ -11,9 +11,10 @@ namespace Unremembered
         readonly Ground g;
         System.Random r;
 
-        // How far behind the middle of the player's square the camera stands; further at a place.
-        public const float CameraBack = 13f;
+        // At a place, the camera stands this far south of it. Anything else on the player's own square
+        // stands a few metres in front of them, so it's always in view.
         public const float BackAtPlace = 27f;
+        const float HereAhead = 7f;
         const float Clear = 7f;   // nothing stands within this of the camera
         Vector3 eye;
 
@@ -41,6 +42,9 @@ namespace Unremembered
                 {
                     r = new System.Random(mx * 7919 + my * 104729);
                     Nature(mx, my);
+                    // Dead grass through the snow, near enough to see.
+                    char cell = g.Cell(mx, my);
+                    if ((cell == 'm' || cell == 'f') && Mathf.Abs(mx - w.x) <= 5 && Mathf.Abs(my - w.y) <= 5) Grass(mx, my);
                 }
             if (w.things == null) return;
             foreach (var t in w.things)
@@ -48,8 +52,11 @@ namespace Unremembered
                 if (t == null || string.IsNullOrEmpty(t.kind)) continue;
                 r = new System.Random(t.x * 31337 + t.y * 7907 + t.kind.Length);
                 var c = Ground.World(t.x, t.y);
+                bool here = t.x == w.x && t.y == w.y;
+                bool place = t.kind != "hushed" && !t.kind.StartsWith("scp");
+                if (here && !place) c = eye + Rig.Ahead(faceYaw) * (t.kind == "hushed" ? 14f : HereAhead);
                 // An anomaly in another square stands at its near side, so it reads across the gap.
-                if (t.kind.StartsWith("scp") && (t.x != w.x || t.y != w.y))
+                else if (t.kind.StartsWith("scp") && !here)
                 {
                     var toward = (eye - c); toward.y = 0f;
                     c += toward.normalized * (Ground.Square * 0.3f);
@@ -86,6 +93,24 @@ namespace Unremembered
                 case 'p':
                     Fence(mx, my);
                     break;
+            }
+        }
+
+        void Grass(int mx, int my)
+        {
+            var c = Ground.World(mx, my);
+            float half = Ground.Square * 0.48f;
+            for (int i = 0, n = r.Next(4, 8); i < n; i++)
+            {
+                float x = c.x + R(-half, half), z = c.z + R(-half, half);
+                if (NearEye(x, z)) continue;
+                var root = On(x, z) + Vector3.down * 0.05f;
+                for (int b = 0, blades = r.Next(4, 8); b < blades; b++)
+                {
+                    var foot = root + new Vector3(R(-0.3f, 0.3f), 0f, R(-0.3f, 0.3f));
+                    var tip = foot + new Vector3(R(-0.2f, 0.2f), R(0.35f, 0.8f), R(-0.2f, 0.2f));
+                    k.Limb("Grass", foot, tip, 0.035f, 0.004f, 3);
+                }
             }
         }
 

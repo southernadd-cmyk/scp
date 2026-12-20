@@ -9,7 +9,7 @@ namespace Unremembered
     {
         public const float Square = 30f;   // metres per map square
         const int Skirt = 6;               // extra squares of land beyond what the page sends
-        const int PerSquare = 3;           // ground vertices per square, each way
+        const int PerSquare = 4;           // ground vertices per square, each way
         public const float IceLevel = -0.6f;
 
         char[] cells = new char[0];
@@ -114,12 +114,13 @@ namespace Unremembered
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
-                    float upness = (nor[i, j].y + nor[i + 1, j].y + nor[i, j + 1].y + nor[i + 1, j + 1].y) / 4f;
-                    string mat = upness < 0.78f ? "Rock" : "Snow";
-                    int a = kit.Vert(mat, pos[i, j], nor[i, j]);
-                    int b = kit.Vert(mat, pos[i + 1, j], nor[i + 1, j]);
-                    int c = kit.Vert(mat, pos[i + 1, j + 1], nor[i + 1, j + 1]);
-                    int d = kit.Vert(mat, pos[i, j + 1], nor[i, j + 1]);
+                    var face = (nor[i, j] + nor[i + 1, j] + nor[i, j + 1] + nor[i + 1, j + 1]) / 4f;
+                    string mat = face.y < 0.78f ? "Rock" : "Snow";
+                    if (mat == "Snow") face = Vector3.up;
+                    int a = kit.Vert(mat, pos[i, j], nor[i, j], face);
+                    int b = kit.Vert(mat, pos[i + 1, j], nor[i + 1, j], face);
+                    int c = kit.Vert(mat, pos[i + 1, j + 1], nor[i + 1, j + 1], face);
+                    int d = kit.Vert(mat, pos[i, j + 1], nor[i, j + 1], face);
                     // Clockwise seen from above, so the ground faces up.
                     kit.Index(mat, a, d, c);
                     kit.Index(mat, a, c, b);
@@ -147,15 +148,37 @@ namespace Unremembered
                 var o1 = middle + new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * 5000f + Vector3.up * -1.6f;
                 kit.Flat("Snow", i0, o0, o1, i1);
             }
-            for (int k = 0; k < 30; k++)
+            Range(kit, middle, 1500f, 240f, 11f);
+            Range(kit, middle, 2400f, 420f, 37f);
+        }
+
+        // A jagged mountain range all the way round, fixed to the world's directions so it stays put
+        // when turning: rock below a ragged snowline, snow above.
+        static void Range(MeshKit kit, Vector3 middle, float distance, float tallest, float seed)
+        {
+            const int n = 180;
+            Vector3 Foot(int i) { float a = i * Mathf.PI * 2f / n; return middle + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * distance + Vector3.up * -2f; }
+            float Peak(int i)
             {
-                // Fixed to the world's directions, not the player's, so they stay put when turning.
-                float a = (k + Hash(k, 7, 3) * 0.6f) * Mathf.PI * 2f / 30f;
-                float dist = 1500f + Hash(k, 8, 3) * 600f;
-                float h = 160f + Hash(k, 9, 3) * 220f, r = h * (1.1f + Hash(k, 10, 3) * 0.6f);
-                var foot = middle + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * dist + Vector3.up * -2f;
-                kit.Cone("Rock", foot, r, h, 7);
-                kit.Cone("Snow", foot + Vector3.up * (h * 0.58f), r * 0.43f, h * 0.43f, 7);
+                float a = i * Mathf.PI * 2f / n, x = Mathf.Cos(a), y = Mathf.Sin(a), h = 0f, amp = 1f, f = 1.3f;
+                for (int o = 0; o < 4; o++)
+                {
+                    float v = 1f - Mathf.Abs(Mathf.PerlinNoise(x * f + seed, y * f + seed * 2f) * 2f - 1f);
+                    h += v * v * amp; amp *= 0.5f; f *= 2.2f;
+                }
+                return tallest * Mathf.Clamp01(h / 1.6f) + 20f;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                var f0 = Foot(i); var f1 = Foot(j);
+                float p0 = Peak(i), p1 = Peak(j);
+                float s0 = tallest * (0.42f + 0.18f * Mathf.PerlinNoise(i * 0.31f, seed)), s1 = tallest * (0.42f + 0.18f * Mathf.PerlinNoise(j * 0.31f, seed));
+                var inside = (f0 + f1) / 2f - (middle - (f0 + f1) / 2f).normalized * 10f;
+                var t0 = f0 + Vector3.up * p0; var t1 = f1 + Vector3.up * p1;
+                var m0 = f0 + Vector3.up * Mathf.Min(p0, s0); var m1 = f1 + Vector3.up * Mathf.Min(p1, s1);
+                kit.Quad("Rock", f0, f1, m1, m0, inside);
+                if (p0 > s0 || p1 > s1) kit.Quad("Snow", m0, m1, t1, t0, inside);
             }
         }
     }

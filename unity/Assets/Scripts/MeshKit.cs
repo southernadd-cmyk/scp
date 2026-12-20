@@ -77,10 +77,11 @@ namespace Unremembered
         }
 
         // One smooth vertex, for the ground. Returns its index.
-        public int Vert(string mat, Vector3 p, Vector3 n)
+        // `face` chooses how the texture is laid on: up for flat ground, sideways for a cliff.
+        public int Vert(string mat, Vector3 p, Vector3 n, Vector3 face)
         {
             var part = P(mat);
-            part.v.Add(p); part.n.Add(n); part.uv.Add(Project(p, Vector3.up));
+            part.v.Add(p); part.n.Add(n); part.uv.Add(Project(p, face));
             return part.v.Count - 1;
         }
 

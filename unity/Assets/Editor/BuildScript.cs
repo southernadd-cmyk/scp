@@ -21,6 +21,7 @@ namespace Unremembered
             try
             {
                 SetUpPipeline();
+                ImportTextures();
                 MakeMaterials();
                 MakeScene();
                 Configure();
@@ -90,6 +91,45 @@ namespace Unremembered
             if (p != null) p.intValue = value; else Debug.LogWarning("Pipeline setting not found: " + name);
         }
 
+        // Poly Haven textures (CC0; see ATTRIBUTION.md): 1k colour and normal maps, crunched for a small
+        // download, and the sky photo made into a cube map.
+        const string Textures = "Assets/Textures/";
+
+        static void ImportTextures()
+        {
+            AssetDatabase.Refresh();
+            foreach (var p in Palette.All)
+            {
+                if (p.texture == null) continue;
+                SetUpTexture(Textures + p.texture + "_diff.jpg", false);
+                SetUpTexture(Textures + p.texture + "_nor.jpg", true);
+            }
+            var sky = AssetImporter.GetAtPath(Textures + Palette.SkyTexture) as TextureImporter;
+            if (sky == null) throw new Exception("Sky texture not found: " + Palette.SkyTexture);
+            sky.textureShape = TextureImporterShape.TextureCube;
+            sky.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap;
+            sky.maxTextureSize = 512;
+            sky.textureCompression = TextureImporterCompression.Compressed;
+            sky.mipmapEnabled = false;
+            sky.SaveAndReimport();
+        }
+
+        static void SetUpTexture(string path, bool normal)
+        {
+            var t = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (t == null) throw new Exception("Texture not found: " + path);
+            t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            t.sRGBTexture = !normal;
+            t.maxTextureSize = 1024;
+            t.textureCompression = TextureImporterCompression.Compressed;
+            t.crunchedCompression = true;
+            t.compressionQuality = 50;
+            t.mipmapEnabled = true;
+            t.anisoLevel = 4;
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.SaveAndReimport();
+        }
+
         // Every material in Palette.cs, plus the sky, saved under Resources so their shaders are built in.
         static void MakeMaterials()
         {
@@ -98,7 +138,7 @@ namespace Unremembered
             AssetDatabase.Refresh();
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            var skybox = Shader.Find("Skybox/Procedural");
+            var skybox = Shader.Find("Skybox/Cubemap");
             if (lit == null || unlit == null || skybox == null) throw new Exception("A URP or sky shader wasn't found.");
             foreach (var p in Palette.All)
             {
@@ -108,6 +148,17 @@ namespace Unremembered
                 {
                     m.SetFloat("_Smoothness", p.smooth);
                     m.SetFloat("_Metallic", p.metal);
+                    if (p.texture != null)
+                    {
+                        var colour = AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + p.texture + "_diff.jpg");
+                        var bumps = AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + p.texture + "_nor.jpg");
+                        if (colour == null || bumps == null) throw new Exception("Texture missing for " + p.name);
+                        m.SetTexture("_BaseMap", colour);
+                        m.SetTextureScale("_BaseMap", new Vector2(p.tile, p.tile));
+                        m.SetTexture("_BumpMap", bumps);
+                        m.SetFloat("_BumpScale", 1f);
+                        m.EnableKeyword("_NORMALMAP");
+                    }
                     if (p.glow.maxColorComponent > 0f)
                     {
                         m.EnableKeyword("_EMISSION");
@@ -118,7 +169,9 @@ namespace Unremembered
                 AssetDatabase.CreateAsset(m, folder + "/" + p.name + ".mat");
             }
             var sky = new Material(skybox) { name = Palette.Sky };
-            sky.SetFloat("_SunDisk", 2f);
+            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(Textures + Palette.SkyTexture);
+            if (cube == null) throw new Exception("The sky cube map wasn't made.");
+            sky.SetTexture("_Tex", cube);
             AssetDatabase.CreateAsset(sky, folder + "/" + Palette.Sky + ".mat");
             AssetDatabase.SaveAssets();
         }

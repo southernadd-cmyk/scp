@@ -14,6 +14,22 @@ The game uses the unmodified `Sans-Normalcy.woff2` for titles only.
 The game uses the vector version from Wikimedia Commons, [SCP Foundation (emblem).svg](https://commons.wikimedia.org/wiki/File:SCP_Foundation_(emblem).svg), recoloured to follow the game's text colour.
 Commons lists that file as public domain; the SCP Wiki's licensing guide treats the logo as CC BY-SA 3.0, so it is credited and shared here on those terms.
 
+## Textures and sky
+
+From [Poly Haven](https://polyhaven.com/), released as [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Credit isn't required, but here it is. The files are in `unity/Assets/Textures/`, at 1k (the sky at 2k), unmodified.
+
+| Asset | Used for | Authors |
+|---|---|---|
+| [Snow 02](https://polyhaven.com/a/snow_02) | snow | Rob Tuytel |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) | rock and boulders | Dario Barresi, Rico Cilliers |
+| [Pine Bark](https://polyhaven.com/a/pine_bark) | tree trunks | Dimitrios Savva |
+| [Concrete Wall 003](https://polyhaven.com/a/concrete_wall_003) | Foundation sites, the dam | Dimitrios Savva, Rico Cilliers |
+| [Grey Plaster](https://polyhaven.com/a/grey_plaster) | house walls | Rob Tuytel |
+| [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) | towers, chapels, ruins, standing stones | Dimitrios Savva, Rico Cilliers |
+| [Metal Plate](https://polyhaven.com/a/metal_plate) | metalwork | Rob Tuytel |
+| [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) | roofs | Rob Tuytel |
+| [Snow Field](https://polyhaven.com/a/snow_field) (HDRI) | the sky | Sergej Majboroda |
+
 ## SCP articles
 
 The anomalies in the game are based on SCP Wiki articles, each by its own authors under CC BY-SA 3.0: SCP-173, SCP-096, SCP-682, SCP-106, SCP-049, SCP-3008 and SCP-999.

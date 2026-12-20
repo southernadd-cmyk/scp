@@ -1,5 +1,6 @@
-// The camera: eye height, a little behind the middle of the player's square, looking the way they
-// face. A step or a turn glides there, unless motion is reduced; anything bigger cuts straight to it.
+// The camera: eye height, at one fixed point in the player's square, looking the way they face, so a
+// turn turns on the spot. A step or a turn glides there, unless motion is reduced; anything bigger
+// cuts straight to it.
 using UnityEngine;
 
 namespace Unremembered
@@ -7,7 +8,7 @@ namespace Unremembered
     public class Rig
     {
         const float Eye = 1.75f;
-        const float Pitch = 4f;          // degrees below level
+        const float Pitch = 3f;          // degrees below level
         const float MoveTime = 0.9f;
         const float TurnTime = 0.6f;
 
@@ -23,8 +24,9 @@ namespace Unremembered
 
         public static Vector3 Ahead(float yaw) => new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 
-        // Where the camera stands: `back` metres behind the middle of the square, facing on.
-        public static Vector3 Spot(int mx, int my, int facing, float back) => Ground.World(mx, my) - Ahead(facing * 45f) * back;
+        // Where the camera stands: the middle of the square, or at a place, out on its south side
+        // looking in, so the place can be seen whole.
+        public static Vector3 Spot(int mx, int my, bool atPlace) => Ground.World(mx, my) + (atPlace ? Vector3.back * Scenery.BackAtPlace : Vector3.zero);
 
         public void Go(Vector3 spot, int facing, bool animate)
         {

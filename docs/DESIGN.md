@@ -245,10 +245,14 @@ Agreed on 20 December 2026: the 3D view and the menus aim for a AAA look on a go
 In stages, each one built on GitHub and checked on the live site:
 
 1. **Foundation.** URP (Universal Render Pipeline) in place of the built-in pipeline: a real sun with soft shadows, a sky that follows the time of day, ACES tonemapping, bloom, colour grading and vignette. The Quiet drains colour as well as adding fog. Unity is sent the landscape around the player (terrain and things, in map coordinates) instead of a list of what's ahead, so it can build real terrain and later move through it. High contrast stays: white shapes on dark grey ground under a black sky, with no effects.
-2. **Surfaces.** CC0 snow, rock, bark, concrete and metal textures, and a photographed winter sky. Better pines, ground scatter (rocks, dead grass through the snow), detailed buildings.
-3. **Motion.** The camera glides forward when moving and pans when turning; falling snow and wind in the trees. A Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
-4. **Menus.** A Foundation-file look: dossier panels, stamps, redaction bars, the logo and Sans Normalcy. Sizes, scan order, highlight and contrast stay within both hubs' rules.
-5. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
+2. **Surfaces.** CC0 snow, rock, bark, concrete and metal textures, and a photographed winter sky. Better pines, ground scatter (rocks, dead grass through the snow), detailed buildings. Also: turning turns on the spot, and anything on the player's own square (such as SCP-999) stands in front of them.
+3. **Story pictures and onboarding.** Added on 20 December 2026, after the first play of stage 1: a new player didn't know who they were or what they were doing, and it felt like a tech demo. To plan with the user before building:
+   - **Pictures for the story:** every prologue page gets an image, in the game's own look.
+   - **A real opening:** who you are (Mara Hale, Director at Lanternhold), what's happening (the Quiet, the Hushed, the loose anomalies), what you're trying to do and how you win, shown as a Foundation briefing file.
+   - **A guided first day:** short prompts that explain the view, the status line, the actions and the night, as the player meets each one. Skippable, never timed, and spoken like everything else.
+4. **Motion.** The camera glides forward when moving and pans when turning; falling snow and wind in the trees. A Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
+5. **Menus.** A Foundation-file look: dossier panels, stamps, redaction bars, the logo and Sans Normalcy. Sizes, scan order, highlight and contrast stay within both hubs' rules.
+6. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
 
 ### Hub integration (both hubs)
 

@@ -112,6 +112,10 @@ namespace UnityEngine
         public float intensity, shadowStrength, shadowBias, shadowNormalBias;
         public LightShadows shadows;
     }
+    public class Texture : Object { }
+    public class Texture2D : Texture { }
+    public class Cubemap : Texture { }
+    public enum TextureWrapMode { Repeat, Clamp, Mirror, MirrorOnce }
     public class Shader : Object { public static Shader Find(string name) => null; }
     [Flags] public enum MaterialGlobalIlluminationFlags { None = 0, RealtimeEmissive = 1, BakedEmissive = 2, EmissiveIsBlack = 4 }
     public class Material : Object
@@ -122,6 +126,8 @@ namespace UnityEngine
         public void SetColor(string n, Color c) { }
         public void SetFloat(string n, float f) { }
         public void EnableKeyword(string k) { }
+        public void SetTexture(string n, Texture t) { }
+        public void SetTextureScale(string n, Vector2 s) { }
     }
     public class Mesh : Object
     {
@@ -222,6 +228,21 @@ namespace UnityEditor
         public static void CreateAsset(Object o, string path) { }
         public static void SaveAssets() { }
         public static void Refresh() { }
+    }
+    public class AssetImporter : Object { public static AssetImporter GetAtPath(string path) => null; public void SaveAndReimport() { } }
+    public enum TextureImporterType { Default = 0, NormalMap = 1 }
+    public enum TextureImporterShape { Texture2D = 1, TextureCube = 2 }
+    public enum TextureImporterGenerateCubemap { Spheremap = 1, Cylindrical = 2, FullCubemap = 5, AutoCubemap = 6 }
+    public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
+    public class TextureImporter : AssetImporter
+    {
+        public TextureImporterType textureType;
+        public TextureImporterShape textureShape;
+        public TextureImporterGenerateCubemap generateCubemap;
+        public TextureImporterCompression textureCompression;
+        public bool sRGBTexture, crunchedCompression, mipmapEnabled;
+        public int maxTextureSize, compressionQuality, anisoLevel;
+        public TextureWrapMode wrapMode;
     }
     public class SerializedProperty { public bool boolValue; public int intValue; }
     public class SerializedObject

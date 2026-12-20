@@ -23,7 +23,7 @@ namespace Unremembered
             cam = camera;
             sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.shadowStrength = 0.82f;
+            sun.shadowStrength = 0.6f;   // soft: the sky is overcast
             sun.shadowBias = 0.6f;
             sun.shadowNormalBias = 0.5f;
             RenderSettings.sun = sun;
@@ -88,11 +88,12 @@ namespace Unremembered
             cam.clearFlags = CameraClearFlags.Skybox;
             if (sky != null)
             {
-                sky.SetFloat("_AtmosphereThickness", Mathf.Lerp(0.85f, 1.55f, warm));
-                sky.SetColor("_SkyTint", Color.Lerp(new Color(0.46f, 0.52f, 0.62f), new Color(0.6f, 0.6f, 0.62f), quiet));
-                sky.SetColor("_GroundColor", new Color(0.62f, 0.64f, 0.68f));
-                sky.SetFloat("_Exposure", Mathf.Lerp(0.75f, 1.3f, light) * (1f - quiet * 0.3f));
-                sky.SetFloat("_SunSize", 0.035f);
+                // The photographed overcast sky, warmed near sunrise and sunset, dimmed towards dusk,
+                // and greyed by the Quiet. _Tint is half-strength at 0.5, as Unity's sky shader expects.
+                var tint = Color.Lerp(new Color(0.48f, 0.5f, 0.54f), new Color(0.62f, 0.48f, 0.42f), warm * 0.7f);
+                sky.SetColor("_Tint", Color.Lerp(tint, new Color(0.5f, 0.5f, 0.5f), quiet));
+                sky.SetFloat("_Exposure", Mathf.Lerp(0.45f, 1.05f, light) * (1f - quiet * 0.25f));
+                sky.SetFloat("_Rotation", 40f);
             }
 
             // Light from the sky above, the horizon, and the snow underfoot.
@@ -102,7 +103,7 @@ namespace Unremembered
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.22f, 0.23f, 0.27f), new Color(0.58f, 0.6f, 0.64f), light);
 
             // Haze, and the Quiet: a grey fog that thickens where the Quiet is strong.
-            var haze = Color.Lerp(new Color(0.36f, 0.36f, 0.44f), new Color(0.72f, 0.77f, 0.85f), light);
+            var haze = Color.Lerp(new Color(0.34f, 0.35f, 0.4f), new Color(0.76f, 0.79f, 0.84f), light);
             haze = Color.Lerp(haze, new Color(0.86f, 0.62f, 0.5f) * Mathf.Lerp(0.6f, 1f, light), warm * 0.45f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = Color.Lerp(haze, new Color(0.64f, 0.65f, 0.67f) * Mathf.Lerp(0.6f, 1f, light), quiet);

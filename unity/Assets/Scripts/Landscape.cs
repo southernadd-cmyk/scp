@@ -58,9 +58,7 @@ namespace Unremembered
             bool high = v.quality != "standard";
             look.Apply(v.hour, v.quiet, v.contrast, high);
             ground.Set(v.world);
-            // At a place, stand well back so it can be seen whole.
-            float back = Scenery.HasPlace(v.world, v.world.x, v.world.y) ? Scenery.BackAtPlace : Scenery.CameraBack;
-            var eye = Rig.Spot(v.world.x, v.world.y, v.world.facing, back);
+            var eye = Rig.Spot(v.world.x, v.world.y, Scenery.HasPlace(v.world, v.world.x, v.world.y));
             kit.Begin();
             ground.Build(kit);
             scenery.Build(v.world, eye);
