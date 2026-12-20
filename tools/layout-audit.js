@@ -16,9 +16,14 @@ window.layoutAudit = async function () {
     b.click(); await wait(80);
   };
   const problems = [];
+  let illustrated = false;
   // Each screen is measured with the longest help line any of its choices can show.
   const measure = name => {
     if (name.startsWith('how to play')) {
+      // In Words only mode all pages intentionally omit the illustration.
+      if (name === 'how to play 1') illustrated = !document.getElementById('panel').hidden;
+      if (illustrated && !document.querySelector('#panel:not([hidden]) svg'))
+        problems.push(name + ' missing guide picture');
       const clips = document.querySelectorAll('.guide-clips > svg');
       if ([...clips].some(el => !el.clientWidth || !el.clientHeight))
         problems.push(name + ' hidden screenshot detail');

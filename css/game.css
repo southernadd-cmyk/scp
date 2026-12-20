@@ -167,8 +167,8 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
   background: var(--bg); border: none;
 }
 .guide-clips {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  justify-content: center; align-items: center; gap: 6px;
+  position: absolute; inset: clamp(8px, 1.6vw, 24px); display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 10px;
 }
 #panel .guide-clips > svg {
   width: 100%; height: auto; min-height: 0; overflow: hidden;

@@ -989,10 +989,19 @@
 
   // ── How to Play ───────────────────────────────────────────
   function howToPages() {
-    const lines = R.W.COMMANDERS.filter(c => c.job).map(c => c.short[0].toUpperCase() + c.short.slice(1) + ', ' + R.W.JOBS[c.job][0].toLowerCase() + ': ' + R.W.JOBS[c.job][1]);
-    const out = [...GameText.HOW_TO], jobs = [];
-    const at = out.findIndex(p => p[0] === 'Battles') + 1 || out.length;   // after Battles
-    for (let i = 0; i < lines.length; i += 4) jobs.push(['Commanders\' jobs, ' + (i / 4 + 1) + ' of ' + Math.ceil(lines.length / 4), lines.slice(i, i + 4)]);
+    const groups = [
+      ['Your starting team', 'Mara can give orders across the valley. Ren can carry the Clapper through the Quiet unharmed, but can’t fight.', 'Try sending Tate ahead. He spots the Hushed two squares further away. Fenwick can press the attack without the extra cost.'],
+      ['Keeping people safe', 'If your squad is tired, spend the night with Lisle. Everyone on her square wakes with full stamina. Baptiste gives his troops the protection of walls even in the open.', 'Moth can move with her people while hidden. If you need reinforcements, Varga raises 200 troops at a time.'],
+      ['Finding support', 'Price can rally 50 villagers once at each village or chapel. Recruit the Kells and they’ll bring a vehicle for the person who found them.', 'If Mara is lost, Okafor keeps commanders within six squares under your control. Dace can contain the sculpture without security or a crate.'],
+      ['Gathering information', 'A file found by Imrie reveals the Hushed for the day. If a search comes up empty, Marsh knows where to look. Harker doubles the walls where he stands and reduces losses.', 'Quill spots anomalies at twice the usual distance. Even the physician listens to him.'],
+      ['Travelling further', 'If someone needs a lift, Rowe can build them a sled on her square. Abara can stop SCP-096 without a hood for anyone sharing her square.', 'Fenn’s people never tire. For a route through forest or fells, try Vos. She crosses them as easily as open moor.'],
+    ];
+    const out = [...GameText.HOW_TO];
+    const at = out.findIndex(p => p[0] === 'Battles') + 1;
+    const jobs = groups.map(([title, ...words], i) => [title, words, {
+      src: 'group' + i, regions: [[14, 195, 226, 265]],
+      alt: 'Commanders: ' + R.W.COMMANDERS.slice(i * 4, i * 4 + 4).map(c => c.short).join(', '),
+    }]);
     out.splice(at, 0, ...jobs);
     return out;
   }
@@ -1000,7 +1009,7 @@
     const HOW = howToPages();
     const [title, paras, shot] = HOW[page];
     const previous = (page + HOW.length - 1) % HOW.length;
-    const picture = { panel: shot, shot, alt: shot?.alt };
+    const picture = { panel: shot.art || shot.src, shot: shot.src ? shot : null, alt: shot.alt };
     const pages = HOW.length, next = (page + 1) % pages;
     const read = title + '. ' + paras.join(' ');
     show({
