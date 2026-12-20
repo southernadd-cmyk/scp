@@ -263,13 +263,19 @@ In stages, each one built on GitHub and checked on the live site:
    6. **Objectives,** from Pause at any time: what you're trying to do, where Ren is and how far from the Undercroft, who holds the Undercroft and Lanternhold, files found, and Hushed brought home.
    7. **How to Play rewritten** for the game as it is now, replacing the early-build text.
    8. **Checks:** the layout audit at 600 × 420, 800 × 480 and 1280 × 720, in both contrasts and large text; every new screen spoken and scannable; tests for the hints' triggers and the objectives' figures.
-   **Taken from another build (20 December 2026).** The user had another agent make a version with tactical battles, a roguelite layer, encounters, sounds and a map. Chosen with the user: keep the strategy game, and bring in only six more archive files (f10 to f14 found at places, f15 in the bell chamber when the bell rings) with fuller wording for f1 to f8; **Chart course** (pick one of up to four targets and march up to four squares, stopping at places, anomalies and the Hushed); and a **valley map** that shows only the Hushed your commanders can see.
+   **Taken from another build (20 December 2026).** The user had another agent make a version with tactical battles, a roguelite layer, encounters, sounds and a map. Chosen with the user: keep the strategy game, and bring in only six more archive files (f10 to f14 found at places, f15 in the bell chamber when the bell rings) with fuller wording for f1 to f8; **Chart course** (pick one of up to four targets and march as far as the day allows, stopping at places, anomalies and the Hushed; at first capped at four squares, lifted the same day); and a **valley map** that shows only the Hushed your commanders can see.
    **Sharper decisions (from Astra's review, 20 December 2026).** Astra read the code and argued for fewer routine presses and harder, clearer choices, not more systems. Chosen with the user:
    - **A shorter opening.** Three story pages and a one-page briefing, then play. The full story and briefing stay in Objectives, under Briefing and story.
    - **Route preview.** Chart course says, before you go, how far you'll get today, the hours and stamina it costs, and any Hushed or anomaly you know of near the way.
    - **Night forecast.** Choosing Night shows what you can predict: the fights tonight with their odds, where the Hushed you can see are heading and roughly when they'll arrive, the anomaly warnings, and who still has daylight. Odds come from running the battle many times on a copy, using only what your commanders can see.
    - **A choice before each battle.** For each fight: Press the attack (better odds of taking the place, more losses and stamina), Hold (as before) or Withdraw (pull back a square before the Hushed arrive; a garrison fights alone).
    - **Files and recruits that matter.** Six files do something when found: deep cells marked for the Clapper (f2), containment kits marked (f4), the valley's people trust any Foundation commander (f10), Moth answers to Mara (f13), and every Hushed column visible for two nights (f6, f14). Some recruits come with terms: Price wants Wythe guarded, Baptiste leaves 100 security at the dam, Varga takes the rest of your day, Vos waits for Varga, and the Kells give you their sledge.
+   **Training range, field guide and help (from user feedback, 20 December 2026).** Players were left to click about: buttons were unexplained, and squads, troops and battles weren't taught. So:
+   - **The winter drill** (js/rules/drill.js): a guided training level a week before the story, on Lanternhold's small fenced range (18 by 18, drawn by hand in js/rules/map.js). New game offers it first (recommended); it's also on the main menu, and Skip training in Pause leaves it. Eighteen steps, about 15 minutes, each a page that explains one thing and then a task: turning, moving, recruiting, raising troops and posting guard, switching commanders, Chart course, attacking, searching, Files, the map, Before nightfall and stances, the dawn report, then SCP-999, a planned SCP-173 breach, SCP-3008's doors, Ren and the Clapper (SCP-106), and the field guide. It ends with the first silent signal, which leads into the story's opening. The enemy is the grey team, a drill team standing in for the Hushed; no one can be lost (a "hit" sends them back to Lanternhold), there is no Quiet, and the other anomalies are off the range. The drill has its own save (`drill`), so it never touches the campaign.
+   - **The field guide**: every anomaly and the Hushed, one page each, shown in the view (Unity or 2D) with what it does and how to deal with it. From the main menu, Pause and the drill. It also lets us check each one's artwork.
+   - **A help line** under the choices says what the highlighted, hovered or focused choice does, from HELP in js/content.js; in the drill it shows the task when nothing is highlighted. Screen readers get it as each button's description.
+   - **How to Play** gained Your squad, Troops and places, and Battles.
+   - **Chart course** now marches as far as the day allows, not four squares.
 4. **Motion and weather.** Gliding moves and turns on the spot are done (stages 1 and 2). Still to come: falling snow, drifting spindrift, wind in the trees, and a Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
 5. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
 
@@ -352,8 +358,8 @@ The no-fail combination ("Slow", "Brought home", "Lanternhold can fall: No") is 
 ## Saves
 
 - **When it saves:** automatically at every dawn and after every action, so a tired player can stop at any time.
-- **Save slots:** one campaign save per player profile. The main menu shows Continue when there's a save.
-- **Reset progress:** two steps, as in both hubs.
+- **Save slots:** one campaign save per player profile, and one for the winter drill while it's in progress. The main menu shows Continue when there's a save, and Continue training for an unfinished drill.
+- **Reset progress:** two steps, as in both hubs. It deletes the campaign and any drill in progress.
 
 ## Licence
 

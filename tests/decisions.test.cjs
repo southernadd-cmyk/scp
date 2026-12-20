@@ -23,11 +23,15 @@ test('the route preview says what a march would do, and changes nothing', () => 
   const { s, map } = fresh(), c = W.get(s, 'mara'), before = JSON.stringify(s);
   const t = Rt.targets(s, map, c)[0], p = Rt.preview(s, map, c, t.x, t.y);
   assert.strictEqual(JSON.stringify(s), before);
-  assert.ok(p.steps >= 1 && p.steps <= 4);
+  assert.ok(p.steps >= 1);
   assert.ok(p.hours > 0 && p.stamina > 0);
   const words = D.courseWords(map, c, t, p);
   assert.match(words, /Today Mara would march \d squares?/);
   assert.match(words, /(No known danger|Known danger)/);
+  // No fixed cap: a long march goes on until daylight runs out.
+  const far = Rt.targets(s, map, c).find(x => x.id === 'goal'), q = Rt.preview(s, map, c, far.x, far.y);
+  assert.ok(q.steps > 4 && q.dark, 'steps ' + q.steps);
+  assert.match(D.courseWords(map, c, far, q), /run out of daylight/);
 });
 
 test('the forecast finds the fights coming, with odds; pressing hits harder than holding', () => {

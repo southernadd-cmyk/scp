@@ -1,5 +1,7 @@
 // The Reach: a 64 x 64 valley. The story's places are fixed; the terrain between them is generated
 // from a seed. x runs west to east, y runs north to south (north is y - 1).
+// There is a second layout, the range: Lanternhold's small fenced training ground, drawn by hand,
+// for the winter drill (js/rules/drill.js). useLayout() swaps which places PLACES holds.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ReachMap = factory();
@@ -56,6 +58,61 @@
     { id: 'harl', name: 'Harl Ring', kind: 'stones', x: 29, y: 15 },
   ];
 
+  // ── The range: 18 x 18 with the fence, a week before the story ──
+  // # fence, . moor, f forest, h fells, m mountains, l frozen pond.
+  const RANGE_GRID = [
+    '##################',
+    '#mmmhh.....hhhmmm#',
+    '#mh............hm#',
+    '#h..............h#',
+    '#.....ff.........#',
+    '#.....fff........#',
+    '#ff.......l......#',
+    '#f.......lll.....#',
+    '#f........l...f..#',
+    '#.............f..#',
+    '#................#',
+    '#................#',
+    '#...........hh...#',
+    '#.ff.........h...#',
+    '#............ff..#',
+    '#.ff.........ff..#',
+    '#ff..........fff.#',
+    '##################',
+  ];
+  const RANGE_PLACES = [
+    { id: 'lanternhold', name: 'Lanternhold', kind: 'site', x: 8, y: 15, stronghold: 'site', holder: 'coalition', garrison: 400 },
+    { id: 'hut', name: 'the north hut', kind: 'outpost', x: 4, y: 11, stronghold: 'outpost', holder: 'coalition', garrison: 200 },
+    { id: 'tower', name: 'the drill tower', kind: 'tower', x: 12, y: 4, stronghold: 'outpost', holder: 'hushed', garrison: 60 },
+    { id: 'mast', name: 'the range mast', kind: 'mast', x: 13, y: 9 },
+    { id: 'pen', name: 'the test pen', kind: 'depot', x: 4, y: 7 },
+    { id: 'warehouse', name: 'the store shed', kind: 'warehouse', x: 11, y: 11 },
+    { id: 'carrow', name: 'the empty barracks', kind: 'village', x: 3, y: 14 },
+  ];
+  const T_GRID = { '#': 'perimeter', '.': 'moor', f: 'forest', h: 'fell', m: 'mountain', l: 'lake' };
+  function generateRange(seed) {
+    const size = RANGE_GRID.length, tiles = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) tiles.push(T_GRID[RANGE_GRID[y][x]]);
+    for (const p of RANGE_PLACES) tiles[p.y * size + p.x] = 'moor';
+    const at = new Map(RANGE_PLACES.map(p => [p.x + ',' + p.y, p]));
+    return {
+      seed, size, tiles, layout: 'range',
+      terrain(x, y) { return x < 0 || y < 0 || x >= size || y >= size ? 'perimeter' : tiles[y * size + x]; },
+      place(x, y) { return at.get(x + ',' + y) || null; },
+      places: RANGE_PLACES,
+    };
+  }
+
+  // Which places the rules see. PLACES is one shared array; its contents are swapped in place.
+  const LAYOUTS = { valley: PLACES.slice(), range: RANGE_PLACES };
+  let layout = 'valley';
+  function useLayout(name) {
+    if (!LAYOUTS[name]) name = 'valley';
+    if (name === layout) return;
+    PLACES.splice(0, PLACES.length, ...LAYOUTS[name]);
+    layout = name;
+  }
+
   // Small seeded random numbers (mulberry32).
   function rng(seed) {
     let a = seed >>> 0;
@@ -82,7 +139,8 @@
     };
   }
 
-  function generate(seed) {
+  function generate(seed, which = layout) {
+    if (which === 'range') return generateRange(seed);
     const tiles = new Array(SIZE * SIZE);
     const h1 = noise(seed, 9), h2 = noise(seed + 101, 4), f1 = noise(seed + 202, 6), t1 = noise(seed + 303, 5);
     for (let y = 0; y < SIZE; y++) {
@@ -106,19 +164,19 @@
       if (((x - 49) / 3.6) ** 2 + ((y - 33.5) / 2.8) ** 2 <= 1) tiles[y * SIZE + x] = 'lake';
     }
     // Places stand on open ground, with clear ground around the major sites.
-    for (const p of PLACES) {
+    for (const p of LAYOUTS.valley) {
       tiles[p.y * SIZE + p.x] = 'moor';
       if (p.kind === 'site') for (const [dx, dy] of DIRS) {
         const i = (p.y + dy) * SIZE + p.x + dx;
         if (tiles[i] === 'mountain' || tiles[i] === 'lake') tiles[i] = 'fell';
       }
     }
-    const placeAt = new Map(PLACES.map(p => [p.x + ',' + p.y, p]));
+    const valley = LAYOUTS.valley, placeAt = new Map(valley.map(p => [p.x + ',' + p.y, p]));
     return {
-      seed, size: SIZE, tiles,
+      seed, size: SIZE, tiles, layout: 'valley',
       terrain(x, y) { return x < 0 || y < 0 || x >= SIZE || y >= SIZE ? 'perimeter' : tiles[y * SIZE + x]; },
       place(x, y) { return placeAt.get(x + ',' + y) || null; },
-      places: PLACES,
+      places: valley,
     };
   }
 
@@ -126,5 +184,5 @@
   // Steps in the eight directions (diagonals count as one).
   const steps = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-  return { SIZE, DIRS, FACINGS, TERRAIN, PLACES, rng, generate, dist, steps };
+  return { SIZE, DIRS, FACINGS, TERRAIN, PLACES, LAYOUTS, useLayout, layout: () => layout, rng, generate, dist, steps };
 });

@@ -88,6 +88,9 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
 #view3d.off { visibility: hidden; }
 #view3d[hidden], #view[hidden] { display: none; }
 #status { margin: 0; min-height: 1.4em; font-weight: 600; }
+/* What the highlighted choice does. Below the choices, so the buttons never move when it changes. */
+#help[hidden] { display: none; }
+#help { margin: 0; min-height: 1.3em; font-size: 0.9em; line-height: 1.3; color: var(--dim); }
 
 /* Tablets: buttons at least 64 px tall (Benny's visual rules). */
 @media (min-width: 601px) and (max-width: 1099px) and (min-height: 900px) { .btn { min-height: 64px; } }

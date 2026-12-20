@@ -50,9 +50,16 @@
     f14: 'The tape gives the Hushed\'s positions at the masts. For two nights, you can see every column of the Hushed on the Map and before nightfall.',
   };
 
+  // The winter drill's one file, found at the range mast. Not one of the fifteen.
+  const DRILL = [
+    { id: 'd1', title: 'Drill sheet: winter exercise', tag: 'Training',
+      text: 'Range office, Lanternhold. Grey team: hold the tower until relieved. Hale\'s team: take it by the second dawn. Anomalies on the range are contained and handled by their own teams; follow their lead. Ashdown will observe. Hot tea at the hut, and nobody is to touch the store shed door before day two.' },
+  ];
+  const find = id => FILES.find(f => f.id === id) || DRILL.find(f => f.id === id) || null;
+
   return {
-    FILES, NOTES,
-    title: id => (FILES.find(f => f.id === id) || { title: 'Unknown file' }).title,
-    get: id => FILES.find(f => f.id === id) || null,
+    FILES, NOTES, DRILL,
+    title: id => (find(id) || { title: 'Unknown file' }).title,
+    get: find,
   };
 });

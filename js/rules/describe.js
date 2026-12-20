@@ -43,7 +43,7 @@
     const things = [];
     for (let y = c.y - radius; y <= c.y + radius; y++) {
       for (let x = c.x - radius; x <= c.x + radius; x++) {
-        const inside = x >= 0 && y >= 0 && x < M.SIZE && y < M.SIZE;
+        const inside = x >= 0 && y >= 0 && x < map.size && y < map.size;
         cells += inside ? T_CODE[map.terrain(x, y)] || 'm' : ' ';
         if (!inside) continue;
         const dist = Math.hypot(x - c.x, y - c.y), p = map.place(x, y);
@@ -116,7 +116,7 @@
       if (named.length === 5) break;
     }
     const q = W.quiet(s, c.x, c.y);
-    return 'You are ' + whereIs(map, c.x, c.y) + '. ' + view(s, map, c) + (named.length ? ' In view: ' + named.join('; ') + '.' : '') + ' The Quiet is ' + W.quietWord(q) + ' here.';
+    return 'You are ' + whereIs(map, c.x, c.y) + '. ' + view(s, map, c) + (named.length ? ' In view: ' + named.join('; ') + '.' : '') + (s.mode === 'drill' ? '' : ' The Quiet is ' + W.quietWord(q) + ' here.');
   }
 
   const STAMINA_WORDS = ['spent', 'exhausted', 'very tired', 'tired', 'weary', 'fresh', 'very fresh', 'full of energy'];
@@ -135,7 +135,7 @@
     bits.push(c.time > 0 ? hours(c.time) + ' of daylight left.' : 'No daylight left today.');
     bits.push(cap(staminaWord(c.stamina)) + '.');
     if (i.immune) bits.push('The Quiet can\'t touch Ren.');
-    else bits.push('Resolve: ' + W.RESOLVE_WORDS[W.resolveStep(s, c)] + '. The Quiet is ' + W.quietWord(W.quiet(s, c.x, c.y)) + ' here.');
+    else bits.push('Resolve: ' + W.RESOLVE_WORDS[W.resolveStep(s, c)] + '.' + (s.mode === 'drill' ? '' : ' The Quiet is ' + W.quietWord(W.quiet(s, c.x, c.y)) + ' here.'));
     if (!i.immune) bits.push('Leads ' + troops(c) + '.');
     if (c.item === 'clapper') bits.push('Carries the Clapper.');
     if (c.vehicle) bits.push('Has a vehicle.');
@@ -195,8 +195,8 @@
         let t = (where ? 'Battle at ' + where : 'Battle ' + whereIs(map, e.x, e.y)) + '. ' + cap(who) + ' fought the Hushed. ';
         t += e.scattered ? cap(people(e.scattered)) + ' Hushed were scattered. ' : '';
         t += e.lost ? 'Our side lost ' + people(e.lost) + '. ' : '';
-        t += e.result === 'won' ? (e.taken ? where + ' is ours again.' : 'The Hushed were driven off.')
-          : e.result === 'lost' ? (e.fell ? where + ' has fallen to the Hushed.' : 'Our side was beaten.')
+        t += e.result === 'won' ? (e.taken ? cap(where) + (s.mode === 'drill' ? ' is ours.' : ' is ours again.') : 'The Hushed were driven off.')
+          : e.result === 'lost' ? (e.fell ? cap(where) + ' has fallen to the Hushed.' : 'Our side was beaten.')
           : 'The battle goes on.';
         for (const f of e.fates || []) {
           const n = W.info(f.id).short;
@@ -261,7 +261,7 @@
     }
     const dark = p.dark && (!p.stop || p.stop.kind !== 'arrived');
     const stop = dark ? ' and run out of daylight' : { arrived: ' and arrive', place: ' and stop ' + whereIs(map, p.end.x, p.end.y), contact: ' and stop with something just ahead',
-      blocked: p.stop && p.stop.block === 'night' ? ' and run out of daylight' : ' and find the way blocked', warning: ' and stop before a dangerous turn' }[p.stop ? p.stop.kind : ''] || '';
+      blocked: p.stop && p.stop.block === 'night' ? ' and run out of daylight' : p.stop && p.stop.block === 'enemy-ahead' ? ' and stop facing the enemy' : ' and find the way blocked', warning: ' and stop before a dangerous turn' }[p.stop ? p.stop.kind : ''] || '';
     const out = [t.desc, 'Today ' + who + ' would march ' + p.steps + (p.steps === 1 ? ' square' : ' squares') + stop + ', using ' + hours(p.hours) + ' and ' + p.stamina + ' stamina.'];
     if (p.left > 0) out.push(p.left + (p.left === 1 ? ' square' : ' squares') + ' would be left.');
     if (p.rough) out.push('Rough ground slows the way.');

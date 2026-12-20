@@ -17,7 +17,7 @@
   // When SCP-106 loses the trail, or has taken someone, it sinks and comes up again far away.
   function sink(map, old, from, r) {
     for (let i = 0; i < 200; i++) {
-      const x = 2 + Math.floor(r() * 60), y = 2 + Math.floor(r() * 60);
+      const x = 2 + Math.floor(r() * (map.size - 4)), y = 2 + Math.floor(r() * (map.size - 4));
       if (map.terrain(x, y) !== 'perimeter' && M.steps({ x, y }, from) >= 24) { old.x = x; old.y = y; return; }
     }
   }
@@ -50,6 +50,12 @@
   function lose(s, c) {
     drop999(s, c);
     c.hidden = false;
+    if (s.mode === 'drill') {
+      // In the drill, a "hit" is called and the commander walks back to Lanternhold for the day.
+      const home = W.placeById('lanternhold');
+      c.x = home.x; c.y = home.y; c.time = 0;
+      return 'The drill team calls a hit on ' + short(c.id) + ', who walks back to Lanternhold for the rest of the day.';
+    }
     if (s.mode === 'story') {
       const home = W.placeById('lanternhold');
       c.x = home.x; c.y = home.y; c.away = 2; c.agents = 0; c.security = 0;
@@ -109,6 +115,7 @@
   // ── Night ──────────────────────────────────────────────
   function night(s, map, r) {
     const ev = [];
+    if (s.mode === 'drill') return ev;   // a week before the bell, the anomalies are contained
     const say = text => ev.push({ kind: 'scp', text });
 
     // SCP-106 hunts whoever carries the Clapper.
@@ -248,6 +255,7 @@
 
   // At dawn, with high regard, the physician warns about commanders it thinks are unwell.
   function dawn(s) {
+    if (s.mode === 'drill') return [];
     const doc = s.scp.s049;
     if (doc.regard < 70) return [];
     const unwell = s.commanders.filter(c => isActive(c) && !W.info(c.id).immune && M.steps(c, doc) <= 8 && W.resolveStep(s, c) <= threshold(s) + 1);
@@ -296,7 +304,7 @@
       const pid = placeId(c.x, c.y);
       if (pid && DEEP.includes(pid)) out.push('The deep cells here will hide the Clapper tonight.');
       else {
-        const deep = DEEP.map(W.placeById).filter(p => M.steps(p, c) <= 8).sort((a, b) => M.steps(a, c) - M.steps(b, c))[0];
+        const deep = DEEP.map(W.placeById).filter(p => p && M.steps(p, c) <= 8).sort((a, b) => M.steps(a, c) - M.steps(b, c))[0];
         if (deep) out.push('Deep cells at ' + deep.name + ', ' + squares(M.steps(deep, c)) + ' to the ' + DIR_WORDS[sector(c, deep)] + '.');
       }
     }
@@ -321,7 +329,12 @@
     if (!canRecontain(s, c)) return null;
     const z = s.scp.s173;
     if (c.security <= 0) c.kit = null;
-    z.contained = true; z.x = DEPOT.x; z.y = DEPOT.y; c.time = 0;
+    c.time = 0;
+    if (s.mode === 'drill') {
+      const pen = W.placeById('pen'); z.contained = true; z.x = pen.x; z.y = pen.y;
+      return short(c.id) + '\'s people never take their eyes off it, and walk it back into the test pen. The containment team logs a clean recovery.';
+    }
+    z.contained = true; z.x = DEPOT.x; z.y = DEPOT.y;
     return short(c.id) + '\'s people never take their eyes off it. By nightfall the sculpture is back in its cell at Skell rail depot. SCP-173 is contained.';
   }
 
@@ -348,7 +361,7 @@
   }
 
   const doorHere = c => { const id = placeId(c.x, c.y); return id && DOORS.includes(id) ? id : null; };
-  const storeExits = c => DOORS.filter(id => id !== doorHere(c)).map(W.placeById);
+  const storeExits = c => DOORS.filter(id => id !== doorHere(c)).map(W.placeById).filter(Boolean);
   const storeAtNight = c => c.time < 2;
   // Through the endless store: one hour by day. Anyone still inside at nightfall meets the staff.
   function useStore(s, map, c, exitId, r) {
@@ -359,7 +372,7 @@
       return short(c.id) + ' walks for an hour between endless aisles, and steps out at ' + p.name + '.';
     }
     if (c.kit === 'light') {
-      const p = W.placeById(DOORS[Math.floor(r() * DOORS.length)]);
+      const doors = DOORS.map(W.placeById).filter(Boolean), p = doors[Math.floor(r() * doors.length)];
       c.x = p.x; c.y = p.y; c.time = 0; c.stamina = 0;
       return 'The lights went out inside the store, and the staff came. By the light kit\'s glow, ' + short(c.id) + ' found a door, and stumbled out at ' + p.name + ', exhausted.';
     }

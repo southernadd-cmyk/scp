@@ -9,7 +9,7 @@
   'use strict';
 
   const GAME_ID = 'unremembered';
-  const RECORDS = { campaign: 'campaign', prefs: 'prefs', display: 'display' };
+  const RECORDS = { campaign: 'campaign', drill: 'drill', prefs: 'prefs', display: 'display' };
 
   // search: location.search. win: the window (its parent is checked for the same origin and a
   // /switch/ path).

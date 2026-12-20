@@ -146,9 +146,9 @@
     if (c.vehicle && r() < 0.5) { c.vehicle = false; fate.vehicle = true; }
     const survive = (W.info(c.id).hardiness + c.stamina / 2 - 30) / 100;
     if (r() > survive) {
-      if (s.mode === 'story') {
+      if (s.mode === 'story' || s.mode === 'drill') {
         const home = W.placeById('lanternhold');
-        c.x = home.x; c.y = home.y; c.away = 2; c.hidden = false; fate.home = true;
+        c.x = home.x; c.y = home.y; c.away = s.mode === 'drill' ? 0 : 2; c.hidden = false; fate.home = true;
       } else { c.lost = true; fate.lost = true; }
       return fate;
     }
@@ -180,6 +180,7 @@
 
   // ── Endings ──────────────────────────────────────────────
   function checkEnd(s) {
+    if (s.mode === 'drill') return null;   // the drill ends when its last step is done
     const ren = W.get(s, 'ren'), mara = W.get(s, 'mara');
     const under = W.placeById('undercroft');
     const rang = !ren.lost && ren.away === 0 && ren.item === 'clapper' && ren.x === under.x && ren.y === under.y;
@@ -206,7 +207,7 @@
           if (c.takenBy) {
             // Back from SCP-106's pocket dimension: somewhere random, with nothing left.
             let x, y;
-            do { x = 2 + Math.floor(r() * 60); y = 2 + Math.floor(r() * 60); } while (['perimeter', 'mountain', 'lake'].includes(map.terrain(x, y)));
+            do { x = 2 + Math.floor(r() * (map.size - 4)); y = 2 + Math.floor(r() * (map.size - 4)); } while (['perimeter', 'mountain', 'lake'].includes(map.terrain(x, y)));
             c.x = x; c.y = y; c.stamina = 0; c.time = W.DAY; delete c.takenBy;
             report.push({ kind: 'back', id: c.id, taken: true, x, y });
           } else { c.stamina = W.MAX_STAMINA; report.push({ kind: 'back', id: c.id }); }

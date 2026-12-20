@@ -16,7 +16,14 @@ window.layoutAudit = async function () {
     b.click(); await wait(80);
   };
   const problems = [];
+  // Each screen is measured with the longest help line any of its choices can show.
   const measure = name => {
+    const help = document.getElementById('help');
+    help.textContent = [...document.querySelectorAll('#choices .btn')].map(b => b.dataset.help || '').sort((a, b) => b.length - a.length)[0] || '';
+    measureNow(name);
+    help.textContent = '';
+  };
+  const measureNow = name => {
     const de = document.documentElement;
     const low = Math.max(...[...document.querySelectorAll('#choices .btn')].map(b => b.getBoundingClientRect().bottom));
     // Words spilling out of their box, or the box running into the choices, count too.
@@ -33,6 +40,7 @@ window.layoutAudit = async function () {
     await click('New game');
     if (document.title.startsWith('Replace')) await click('Start a new game');
     await click('Full campaign');
+    measure('training offer'); await click('Straight to the story');
     for (let i = 1; i <= 3; i++) { measure('story ' + i); await click(i < 3 ? 'Next' : 'Your orders'); }
     measure('orders'); await click('Begin');
     if (document.title.startsWith('Hint:')) { measure('hint'); await click('Got it'); }
@@ -43,9 +51,8 @@ window.layoutAudit = async function () {
     await click('Back'); await click('Back'); await click('Main menu');
     await click('Settings'); measure('settings'); await click('Back');
     await click('How to Play'); measure('how to play 1');
-    await click('Next page'); measure('how to play 2');
-    await click('Next page'); measure('how to play 3');
-    await click('Next page'); measure('how to play 4'); await click('Back');
+    for (let i = 2; i <= 7; i++) { await click('Next page'); measure('how to play ' + i); }
+    await click('Back');
     await click('Continue'); measure('view');
     await click('Actions'); measure('actions');
     await click('Map'); measure('map'); await click('Back');
@@ -58,6 +65,17 @@ window.layoutAudit = async function () {
     await click('Files'); measure('files'); await click('Back');
     await click('Settings'); measure('settings from pause'); await click('Back');
     await click('Main menu');
+    // The winter drill: a step page with a picture, the drill's view with its task line, and a
+    // step page that shows an anomaly in the view (reached by moving the saved drill on a step).
+    await click('Training'); measure('drill step page');
+    await click('Continue'); measure('drill view');
+    await click('Pause'); measure('drill pause');
+    const key = Object.keys(localStorage).find(k => /unremembered.drill$/.test(k)), d = JSON.parse(localStorage.getItem(key));
+    d.drill.step = 13; localStorage.setItem(key, JSON.stringify(d));
+    await click('Main menu'); await click('Continue training'); measure('drill scene page');
+    await click('Continue'); await click('Pause'); await click('Skip training');
+    await click('Field guide');
+    for (let i = 1; i <= 8; i++) { measure('field guide ' + i); await click(i < 8 ? 'Next' : 'Back'); }
   }
   document.documentElement.className = '';
   return { size: innerWidth + 'x' + innerHeight, problems };

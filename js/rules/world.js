@@ -130,6 +130,7 @@
   const SLOW = { story: 0.75, full: 1 };
 
   function quiet(s, x, y) {
+    if (s.mode === 'drill') return 0;   // a week before the bell, there is no Quiet
     const under = placeById('undercroft');
     let q = 100 - M.dist({ x, y }, under) * 1.15;
     const held = Object.values(s.garrisons).filter(g => g.holder === 'hushed').length;

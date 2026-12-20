@@ -1,4 +1,4 @@
-// Chart course: pick a target and march up to four squares towards it in one choice, stopping at
+// Chart course: pick a target and march towards it in one choice, as far as today allows, stopping at
 // anything worth a look. Fewer presses for switch players; the rules of each step are unchanged.
 // Adapted from another build of the game (20 December 2026).
 (function (root, factory) {
@@ -32,8 +32,8 @@
     const under = W.placeById('undercroft');
     if (c.id === 'ren') add('goal', 'The Undercroft', under, 'The bell, at the top of the valley');
     // From the files: deep cells for the Clapper, and the nearest containment kit.
-    if (c.item === 'clapper' && W.knows(s, 'deep') && !A.DEEP.some(id => { const p = W.placeById(id); return p.x === c.x && p.y === c.y; })) {
-      const deep = nearest(A.DEEP.map(W.placeById));
+    if (c.item === 'clapper' && W.knows(s, 'deep') && !A.DEEP.some(id => { const p = W.placeById(id); return p && p.x === c.x && p.y === c.y; })) {
+      const deep = nearest(A.DEEP.map(W.placeById).filter(Boolean));
       add('deep', 'Deep cells', deep, 'The deep cells at ' + deep.name + ', where the dark stain can\'t follow');
     }
     if (!c.kit && W.knows(s, 'kits')) {
@@ -48,18 +48,18 @@
       const foe = nearest(seenHushed(s));
       if (foe) add('hushed', 'The Hushed', foe, 'The nearest Hushed you can see, ' + foe.people + ' people');
       const held = nearest(M.PLACES.filter(p => s.garrisons[p.id] && s.garrisons[p.id].holder === 'hushed'));
-      if (held) add('retake', held.name[0].toUpperCase() + held.name.slice(1), held, held.name + ', held by the Hushed');
+      if (held) add('retake', cap(held.name), held, cap(held.name) + ', held by the Hushed');
     }
     const safe = nearest(M.PLACES.filter(p => s.garrisons[p.id] && s.garrisons[p.id].holder === 'coalition'));
-    if (safe) add('safe', safe.name[0].toUpperCase() + safe.name.slice(1), safe, safe.name + ', held by your coalition');
+    if (safe) add('safe', cap(safe.name), safe, cap(safe.name) + ', held by your coalition');
     if (c.id !== 'ren') add('goal', 'The Undercroft', under, 'The Undercroft, at the top of the valley');
     return out.slice(0, 4);
   }
 
-  // Turn towards (tx, ty) and take up to `most` steps. After each step, afterStep() runs the day's
+  // Turn towards (tx, ty) and take up to `most` steps (by default, until daylight or stamina runs out). After each step, afterStep() runs the day's
   // anomalies and returns what was said. Stops on arrival, at a place, when something is said, when
   // a turn would be dangerous, when the way is blocked, or with the Hushed or an anomaly just ahead.
-  function march(s, map, c, tx, ty, afterStep, most = 4) {
+  function march(s, map, c, tx, ty, afterStep, most = 64) {
     let steps = 0, stop = null;
     const said = [];
     for (let i = 0; i < most; i++) {
@@ -84,7 +84,7 @@
 
   // What a march towards (tx, ty) would do today, worked out on a copy, so nothing changes. Only
   // dangers a commander can see are named. The anomalies' daytime moves aren't run on the copy.
-  function preview(s, map, c, tx, ty, most = 4) {
+  function preview(s, map, c, tx, ty, most = 64) {
     const copy = JSON.parse(JSON.stringify(s)), me = W.get(copy, c.id);
     const path = [];
     const res = march(copy, map, me, tx, ty, () => { path.push({ x: me.x, y: me.y }); return []; }, most);

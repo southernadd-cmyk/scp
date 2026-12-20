@@ -26,10 +26,13 @@
   function pick(obj, keys) { const o = {}; for (const k of keys) if (obj[k] !== undefined) o[k] = obj[k]; return o; }
   function savePrefs() { store.write('prefs', { scan, voice, graphics: game.graphics, askNight: game.askNight, hints: game.hints, hintsSeen: game.hintsSeen }); }
 
-  let campaign = store.read('campaign');
+  // The campaign and the winter drill are saved apart ('campaign' and 'drill'), so training never
+  // touches the story. slot says which one is being played.
+  let campaign = store.read('campaign'), slot = 'campaign';
   if (!validCampaign(campaign)) campaign = null;
   function validCampaign(c) { return !!c && c.v === 3 && Number.isInteger(c.day) && Array.isArray(c.commanders) && Array.isArray(c.hushed) && !!c.garrisons && !!c.scp; }
-  function saveCampaign() { if (campaign) store.write('campaign', campaign); }
+  function saveCampaign() { if (campaign) store.write(slot, campaign); }
+  const inDrill = () => !!campaign && campaign.mode === 'drill';
 
   // ── Display: the hub's settings are the starting point; a choice made here wins ──
   const HIGHLIGHTS = { yellow: '#ffd23f', cyan: '#3fe0ff', white: '#ffffff', pink: '#ff7ad9' };
@@ -57,6 +60,14 @@
     // Screen readers hear game messages through the live region when the game's own speech is off.
     announce: text => { if (!voice.enabled) { const a = $('announcer'); a.textContent = ''; a.textContent = text; } },
   });
+  // In the drill, the enemy is the grey team: a drill team standing in for the Hushed.
+  function drillWords(t) {
+    if (!inDrill() || typeof t !== 'string') return t;
+    return t.replace(/\b(about \d+|\d+|nearest) Hushed\b/g, '$1 of the grey team').replace(/\bthe Hushed\b/g, 'the grey team')
+      .replace(/\bThe Hushed\b/g, 'The grey team').replace(/\bHushed\b/g, 'grey team');
+  }
+  const rawSpeak = speech.speak;
+  speech.speak = (text, done) => rawSpeak.call(speech, drillWords(text), done);
   const hub = HubBridge.createBridge(window, scan, voice, {
     onSettings() { if (!voice.enabled) speech.cancel(); scanner.prefsChanged({ fromHub: true }); },
     onDisplay() { applyDisplay(); },
@@ -77,6 +88,7 @@
       it.el.classList.toggle('scan-paused', i === s.index && s.braked);
     });
     const item = s.items[s.index];
+    showHelp(item && item.el);
     $('scan-status').textContent = item ? item.label
       : s.parked ? 'Parked. Press Enter to start scanning.'
       : scan.mode === 'auto' ? 'Scanning' : 'Space to scan';
@@ -88,11 +100,31 @@
   // A new screen opens at the blank stop (or on keepId); a redraw keeps the highlight on the same choice.
   let current = null;
   function show(spec) {
+    // In the drill, a finished task brings up the next step's page before the next play screen
+    // (never over menus or the dawn report); Continue comes back here.
+    if (inDrill() && spec.view && !spec.drillPage && !spec.plain && !spec.drillWait) {
+      const st = R.Dr.advance(campaign);
+      if (st) {
+        saveCampaign();
+        const again = () => show({ ...spec, redraw: false, keepId: spec.keepId ?? spec.focusId ?? null });
+        if (st === 'end') showFinale(); else showDrillStep(st, again);
+        return;
+      }
+    }
+    if (inDrill() && !spec.plain) {
+      const w = drillWords;
+      spec = { ...spec, title: w(spec.title), status: w(spec.status), say: w(spec.say),
+        paragraphs: (spec.paragraphs || []).map(p => typeof p === 'string' ? w(p) : { ...p, text: w(p.text) }),
+        choices: spec.choices.map(c => ({ ...c, label: w(c.label), speak: w(c.speak) })) };
+      // On the view, the highlight starts on the choice the task needs.
+      const st = R.Dr.step(campaign);
+      if (spec.view && !spec.redraw && !spec.drillPage && spec.keepId == null && st && spec.choices.some(c => c.id === st.target)) spec.keepId = st.target;
+    }
     const fresh = !spec.redraw;
     current = spec;
     document.body.classList.toggle('in-view', !!spec.view);
     document.body.classList.toggle('doc', !spec.view);
-    drawLabel(spec.view ? '' : spec.label || 'SCP Foundation · Reach Command');
+    drawLabel(spec.view && !spec.drillPage ? '' : spec.label || 'SCP Foundation · Reach Command');
     drawPanel(spec);
     $('screen-title').textContent = spec.title;
     document.title = spec.title === 'SCP: Unremembered' ? spec.title : spec.title + ' · SCP: Unremembered';
@@ -109,10 +141,19 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn'; b.textContent = c.label;
       const item = { id: c.id, label: c.label, speak: c.speak, el: b, activate: () => c.act() };
+      // Game screens (and menus that ask, with help: true) look up each choice's help by its id.
+      const help = c.help || (spec.view || spec.help ? GameText.helpFor(c.id) : '');
+      if (help) { b.setAttribute('aria-description', help); b.dataset.help = help; }
       b.addEventListener('click', () => { scanner.stop(); c.act(); });
+      b.addEventListener('mouseenter', () => showHelp(b));
+      b.addEventListener('focus', () => showHelp(b));
       return item;
     });
     box.replaceChildren(...items.map(i => i.el));
+    // The help line only takes room on screens whose choices have help. In the drill, on the view,
+    // it shows the task while nothing is highlighted.
+    helpIdle = inDrill() && spec.view && !spec.drillPage && !spec.plain && R.Dr.step(campaign) ? 'Task: ' + R.Dr.step(campaign).task : '';
+    $('help').hidden = !items.some(i => i.el.dataset.help) && !helpIdle; $('help').textContent = helpIdle;
     // Long lists split into two columns, read top to bottom then left to right, so they never scroll.
     const many = !spec.view && items.length > 6;
     box.classList.toggle('many', many);
@@ -126,6 +167,10 @@
       scanner.update(items, { focusId: spec.focusId ?? null, say: spec.say ?? null });
     }
   }
+
+  // The highlighted (or hovered, or focused) choice's help line.
+  let helpIdle = '';
+  function showHelp(el) { $('help').textContent = (el && el.dataset.help) || helpIdle; }
 
   function drawLabel(text) {
     const l = $('doc-label');
@@ -153,15 +198,20 @@
   }
 
   function status(text, { speakIt = true } = {}) {
+    text = drillWords(text);
     $('status').textContent = text;
     if (speakIt) speech.speak(text);
   }
 
   // ── Main menu ─────────────────────────────────────────────
   function showMain(keepId = null) {
+    if (inDrill()) leaveDrill();
     const choices = [{ id: 'new', label: 'New game', act: () => campaign ? confirmReplace() : showNewGame() }];
     if (campaign && !campaign.over) choices.push({ id: 'continue', label: 'Continue', speak: 'Continue, day ' + campaign.day, act: () => showView() });
+    const drill = savedDrill();
     choices.push(
+      { id: 'training', label: drill ? 'Continue training' : 'Training', speak: drill ? 'Continue the winter drill, step ' + (drill.drill.step + 1) : 'Training: the winter drill', act: () => drill ? resumeDrill(drill) : startDrill(null) },
+      { id: 'guide', label: 'Field guide', act: () => showGuide(0, () => showMain('guide')) },
       { id: 'howto', label: 'How to Play', act: () => showHowTo(0, () => showMain('howto')) },
       { id: 'settings', label: 'Settings', act: () => showSettings(() => showMain('settings')) },
       { id: 'exit', label: 'Exit Game', act: exitGame },
@@ -191,9 +241,92 @@
         'Full campaign: the standard game. People lost to the Quiet stay lost, and Lanternhold can fall.',
       ],
       choices: [
-        { id: 'story', label: 'Story campaign', speak: 'Story campaign. No way to lose.', act: () => startCampaign('story') },
-        { id: 'full', label: 'Full campaign', speak: 'Full campaign. The standard game.', act: () => startCampaign('full') },
+        { id: 'story', label: 'Story campaign', speak: 'Story campaign. No way to lose.', act: () => offerTraining('story') },
+        { id: 'full', label: 'Full campaign', speak: 'Full campaign. The standard game.', act: () => offerTraining('full') },
         { id: 'back', label: 'Back', act: () => showMain('new') },
+      ],
+    });
+  }
+
+  // Training first, or straight to the story. Training is recommended, so it comes first.
+  function offerTraining(mode) {
+    const q = 'The winter drill is a short guided level, a week before the story, on Lanternhold\'s training range. It shows how everything works, and every anomaly. It takes about 15 minutes, and you can skip it at any time.';
+    show({
+      title: 'Training first?', paragraphs: [q], say: q,
+      choices: [
+        { id: 'training', label: 'Training first (recommended)', act: () => startDrill(mode) },
+        { id: 'story', label: 'Straight to the story', act: () => startCampaign(mode) },
+        { id: 'back', label: 'Back', act: () => showNewGame(mode) },
+      ],
+    });
+  }
+
+  // ── The winter drill (js/rules/drill.js) ──────────────────
+  function savedDrill() {
+    const d = store.read('drill');
+    return validCampaign(d) && d.mode === 'drill' && d.drill && !d.drill.done ? d : null;
+  }
+  function startDrill(then) {
+    slot = 'drill'; map = null;
+    campaign = R.Dr.create((Math.random() * 2 ** 31) >>> 0, then);
+    saveCampaign();
+    showDrillStep(R.Dr.step(campaign), () => showView());
+  }
+  function resumeDrill(d) {
+    R.M.useLayout('range'); slot = 'drill'; map = null; campaign = d;
+    showView();
+  }
+  // Back to the campaign's save and the valley.
+  function leaveDrill() {
+    R.M.useLayout('valley'); slot = 'campaign'; map = null;
+    const c = store.read('campaign');
+    campaign = validCampaign(c) ? c : null;
+  }
+  function finishDrill() {
+    const then = campaign.drill.then;
+    store.remove('drill');
+    leaveDrill();
+    if (then) startCampaign(then); else showMain('training');
+  }
+  // A step's page: what it teaches, with a picture (or the anomaly in the view), then the task.
+  function showDrillStep(st, then) {
+    const n = campaign.drill.step + 1, total = R.Dr.STEPS.length;
+    const read = st.title + '. ' + st.text.join(' ') + ' Your task: ' + st.task;
+    show({
+      title: st.title, drillPage: true, view: !!st.scene, scene: st.scene, panel: st.panel, alt: st.alt,
+      paragraphs: st.text, label: 'Winter drill · ' + n + ' of ' + total, stamp: n === 1 ? 'Training' : null,
+      status: 'Your task: ' + st.task, say: drillWords(read),
+      choices: [
+        ...(st.open === 'guide' ? [{ id: 'guide', label: 'Open the field guide', act: () => showGuide(0, () => { drillNote('guide'); then(); }) }] : []),
+        { id: 'next', label: 'Continue', act: then },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+      ],
+    });
+  }
+  // The end of the drill: the first silent signal, then the story (or the main menu).
+  function showFinale() {
+    const p = R.Dr.FINALE, read = p.title + '. ' + p.text.join(' '), then = campaign.drill.then;
+    show({
+      title: p.title, drillPage: true, panel: p.panel, alt: p.alt, paragraphs: p.text, say: read,
+      label: 'Winter drill · complete', stamp: 'Passed', status: 'Training complete.',
+      choices: [
+        { id: 'next', label: then ? 'Begin the story' : 'Main menu', act: finishDrill },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+      ],
+    });
+  }
+  function drillNote(ev) { if (inDrill()) { R.Dr.note(campaign, ev); saveCampaign(); } }
+
+  // ── The field guide: every anomaly, shown in the view ─────
+  function showGuide(i, back) {
+    const G = GameText.FIELD_GUIDE, p = G[i], n = G.length, next = (i + 1) % n, read = p.title + '. ' + p.text.join(' ');
+    show({
+      title: p.title, view: true, scene: p.kind, plain: true, paragraphs: p.text, say: read, keepId: i > 0 ? 'next' : null,
+      status: 'Field guide, page ' + (i + 1) + ' of ' + n,
+      choices: [
+        { id: 'next', label: 'Next: ' + G[next].short, act: () => showGuide(next, back) },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+        { id: 'back', label: 'Back', act: back },
       ],
     });
   }
@@ -256,7 +389,7 @@
   // without the player doing something between. Seen hints are kept with the player's preferences.
   const guide = { acts: 0, shownAt: -1 };
   function hintFor(screen, c, world) {
-    if (!game.hints) return null;
+    if (!game.hints || inDrill()) return null;
     return R.G.nextHint(R.G.facts(campaign, c, world, screen, { acts: guide.acts, shownAt: guide.shownAt, seen: game.hintsSeen }));
   }
   function showHint(h, back) {
@@ -273,10 +406,14 @@
   }
 
   // ── The view: where play happens ──────────────────────────
-  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide, Rt: ReachRoute, Fc: ReachForecast };
+  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide, Rt: ReachRoute, Fc: ReachForecast, Dr: ReachDrill };
   let map = null;
   const me = () => R.W.get(campaign, campaign.current);
-  function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
+  function mapFor() {
+    const layout = campaign.layout || 'valley';
+    if (!map || map.seed !== campaign.seed || map.layout !== layout) map = R.M.generate(campaign.seed, layout);
+    return map;
+  }
 
   // Graphics: Auto, High and Standard use the Unity view once it has loaded; Low uses the 2D picture;
   // Words only draws nothing. The 2D picture is also the stand-in while Unity loads or if it can't run.
@@ -286,14 +423,16 @@
   });
   const unityRatio = () => game.graphics === 'high' ? Math.min(2, window.devicePixelRatio || 1) : game.graphics === 'standard' ? 0.75 : 1;
   function drawView() {
-    if (!campaign || game.graphics === 'text') return;
-    const c = me();
-    if (current && current.map) { drawMap(c, current.map, current.mapKey); return; }
+    // The field guide (and the drill's anomaly pages) show a scene: one thing on open moor.
+    const sc = current && current.scene ? R.Dr.scene(current.scene) : null;
+    if ((!campaign && !sc) || game.graphics === 'text') return;
+    const s = sc ? sc.s : campaign, m = sc ? sc.map : mapFor(), c = sc ? sc.c : me();
+    if (!sc && current && current.map) { drawMap(c, current.map, current.mapKey); return; }
     const view = {
-      features: R.D.viewFeatures(campaign, mapFor(), c),
-      hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
+      features: sc ? [...R.D.viewFeatures(s, m, c), ...sc.extra] : R.D.viewFeatures(s, m, c),
+      hour: sc ? 3 : (R.W.DAY - c.time) / 2, quiet: R.W.quiet(s, c.x, c.y) / 100, contrast: highContrast(),
       // For the Unity view: the land around, how good to make it, and whether it may move.
-      world: R.D.worldView(campaign, mapFor(), c), quality: game.graphics === 'standard' ? 'standard' : 'high', motion: !reducedMotion(),
+      world: R.D.worldView(s, m, c), quality: game.graphics === 'standard' ? 'standard' : 'high', motion: !reducedMotion(),
     };
     const use3d = game.graphics !== 'low' && !view3d.failed;
     if (use3d) { view3d.load(unityRatio()); view3d.setPixelRatio(unityRatio()); view3d.show(view); }
@@ -318,7 +457,7 @@
       hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f', targetKey });
   }
   function dayLine(c = me()) {
-    return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.';
+    return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + (inDrill() ? '' : ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.');
   }
   // If the current commander can't be given orders any more, hand over to someone who can.
   function ensureCurrent() {
@@ -366,6 +505,7 @@
       return;
     }
     c.facing = to;
+    drillNote('turn');
     const said = afterAct();
     if (checkEndNow()) return;
     showView(id, [R.D.view(campaign, mapFor(), c), ...said].join(' '), !sure, said.join(' '));
@@ -401,15 +541,15 @@
       { id: 'hear', label: 'Hear the view', act: () => speech.speak(R.D.viewLong(campaign, m, c)) },
       { id: 'status', label: 'Status', act: () => speech.speak(R.D.status(campaign, m, c)) },
     ];
-    if (!c.hidden && c.time > 0) choices.push({ id: 'course', label: 'Chart course', speak: 'Chart course. March up to four squares in one go.', act: () => showCourse() });
+    if (!c.hidden && c.time > 0) choices.push({ id: 'course', label: 'Chart course', speak: 'Chart course. March as far as today allows in one go.', act: () => showCourse() });
     choices.push({ id: 'map', label: 'Map', speak: 'Map of the valley', act: () => showMap() });
     if (!c.hidden) choices.push({ id: 'search', label: 'Search', act: () => done(R.D.findWords(campaign, W.search(campaign, c), c), 'search') });
     for (const t of W.recruitable(campaign, c)) {
       const deal = W.terms(campaign, c, t);
       choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => deal ? showTerms(t, deal) : recruitNow(t) });
     }
-    if (W.canRaise(campaign, c)) choices.push({ id: 'raise', label: 'Raise troops', speak: 'Raise 100 security from the garrison', act: () => { const r = W.raise(campaign, c); done('100 security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise'); } });
-    if (W.canGuard(campaign, c)) choices.push({ id: 'guard', label: 'Post guard', speak: 'Leave 100 security on guard here', act: () => { const r = W.guard(campaign, c); done('100 security stay on guard at ' + r.place.name + '.', 'guard'); } });
+    if (W.canRaise(campaign, c)) choices.push({ id: 'raise', label: 'Raise troops', speak: 'Raise 100 security from the garrison', act: () => { const r = W.raise(campaign, c); drillNote('raise'); done('100 security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise'); } });
+    if (W.canGuard(campaign, c)) choices.push({ id: 'guard', label: 'Post guard', speak: 'Leave 100 security on guard here', act: () => { const r = W.guard(campaign, c); drillNote('guard'); done('100 security stay on guard at ' + r.place.name + '.', 'guard'); } });
     if (!W.attackBlock(campaign, m, c)) choices.push({ id: 'attack', label: 'Attack', speak: 'Attack the Hushed ahead. The battle is fought tonight.', act: () => {
       const lizard = W.scpAt(campaign, W.ahead(c).x, W.ahead(c).y) === 'scp682';
       W.attack(campaign, m, c);
@@ -457,7 +597,7 @@
   // ── Chart course and the map ──────────────────────────────
   function showCourse(keepId = null) {
     const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c);
-    const intro = 'Choose where to head. ' + W0(c) + ' marches up to four squares, and stops at places, anomalies and the Hushed.';
+    const intro = 'Choose where to head. ' + W0(c) + ' marches as far as today allows, and stops at places, anomalies and the Hushed.';
     show({
       title: 'Chart course', view: true, map: ts, keepId, paragraphs: [intro], say: intro + ' ' + ts.map(t => t.desc).join(' '), status: dayLine(c),
       choices: [...ts.map((t, i) => ({ id: 'to-' + t.id, label: (ts.length > 1 ? (i + 1) + '. ' : '') + t.label, speak: t.desc, act: () => showCoursePreview(t) })),
@@ -497,9 +637,9 @@
     show({
       title: 'Map', view: true, map: ts, paragraphs: [words], say: 'Map. ' + words, status: dayLine(c),
       choices: [
-        ...(c.time > 0 && !c.hidden ? [{ id: 'course', label: 'Chart course', act: () => showCourse() }] : []),
+        ...(c.time > 0 && !c.hidden ? [{ id: 'course', label: 'Chart course', act: () => { drillNote('map'); showCourse(); } }] : []),
         { id: 'again', label: 'Hear it again', act: () => speech.speak(words) },
-        { id: 'back', label: 'Back', act: () => showActions('map') },
+        { id: 'back', label: 'Back', act: () => { drillNote('map'); showActions('map'); } },
       ],
     });
   }
@@ -549,6 +689,7 @@
     const late = A.storeAtNight(c);
     const go = id => {
       const t = A.useStore(campaign, mapFor(), c, id, R.M.rng(campaign.seed + campaign.day * 7 + c.time));
+      drillNote('store');
       const said = afterAct();
       if (checkEndNow()) return;
       const all = [t, ...said].join(' ');
@@ -607,7 +748,7 @@
       title: cap(n.who) + ', ' + (f.place ? 'at ' + n.where : n.where), view: true, map: [{ id: 'fight', label: '', x: f.x, y: f.y }], mapKey: 'The fight',
       paragraphs: [intro, ...words], say: [intro, ...words].join(' '), status: dayLine(),
       keepId: f.stance,
-      choices: [...R.Fc.STANCES.map((st, k) => ({ id: st, label: R.D.STANCE_NAMES[st], speak: words[k], act: () => { R.Fc.setStance(campaign, f, st); saveCampaign(); askNight('fight-' + i); } })),
+      choices: [...R.Fc.STANCES.map((st, k) => ({ id: st, label: R.D.STANCE_NAMES[st], speak: words[k], act: () => { R.Fc.setStance(campaign, f, st); drillNote('stance'); saveCampaign(); askNight('fight-' + i); } })),
         { id: 'back', label: 'Back', act: () => askNight('fight-' + i) }],
     });
   }
@@ -623,7 +764,7 @@
     const last = i === pages.length - 1;
     const text = pages[i];
     show({
-      title: 'Dawn, day ' + campaign.day, view: !campaign.over, paragraphs: [text], say: (i === 0 ? 'Dawn report. ' : '') + text,
+      title: 'Dawn, day ' + campaign.day, view: !campaign.over, drillWait: true, paragraphs: [text], say: (i === 0 ? 'Dawn report. ' : '') + text,
       status: 'Report ' + (i + 1) + ' of ' + pages.length,
       choices: [
         { id: 'next', label: last ? (campaign.over ? 'Continue' : 'Back to the day') : 'Next', act: () => last ? showView() : showReport(pages, i + 1) },
@@ -650,17 +791,18 @@
     const ids = campaign.files, size = 5, pages = Math.max(1, Math.ceil(ids.length / size)), p = Math.min(page, pages - 1);
     const choices = ids.slice(p * size, p * size + size).map(id => {
       const f = R.F.get(id);
-      return { id: 'f-' + id, label: f.title, act: () => { $('status').textContent = f.text; speech.speak(f.title + '. ' + f.text); } };
+      return { id: 'f-' + id, label: f.title, act: () => { drillNote('file'); $('status').textContent = f.text; speech.speak(f.title + '. ' + f.text); } };
     });
     if (pages > 1) choices.push({ id: 'more', label: 'More files', act: () => showFiles((p + 1) % pages, 'more') });
     choices.push({ id: 'back', label: 'Back', act: () => showPause('files') });
-    show({ title: 'Files', paragraphs: [ids.length + ' of ' + R.F.FILES.length + ' archive files found. Choose one to hear it.'], keepId, choices });
+    const intro = inDrill() ? 'The range office\'s files. Choose one to hear it.' : ids.length + ' of ' + R.F.FILES.length + ' archive files found. Choose one to hear it.';
+    show({ title: 'Files', paragraphs: [intro], keepId, choices });
   }
 
   // ── Pause: Continue, Settings, I Need Help, How to Play, Main menu, Exit Game ──
   function showPause(keepId = null) {
     show({
-      title: 'Paused', keepId, say: keepId ? null : 'Paused',
+      title: 'Paused', keepId, say: keepId ? null : 'Paused', help: true,
       choices: [
         { id: 'continue', label: 'Continue', act: () => showView('pause') },
         { id: 'objectives', label: 'Objectives', act: () => showObjectives() },
@@ -668,6 +810,8 @@
         { id: 'help', label: 'I Need Help', act: needHelp },
         { id: 'files', label: 'Files', speak: 'Archive files, ' + campaign.files.length + ' found', act: () => showFiles() },
         { id: 'howto', label: 'How to Play', act: () => showHowTo(0, () => showPause('howto')) },
+        { id: 'guide', label: 'Field guide', act: () => showGuide(0, () => { drillNote('guide'); showPause('guide'); }) },
+        ...(inDrill() ? [{ id: 'skip', label: 'Skip training', speak: campaign.drill.then ? 'Skip training, and begin the story' : 'Skip training', act: finishDrill }] : []),
         { id: 'main', label: 'Main menu', speak: 'Main menu. Your game is saved.', act: () => showMain('continue') },
         { id: 'exit', label: 'Exit Game', act: exitGame },
       ],
@@ -675,6 +819,14 @@
   }
   // What you're trying to do and how it's going, with the briefing a choice away.
   function showObjectives(keepId = null) {
+    if (inDrill()) {
+      const paras = R.Dr.objectives(campaign), read = paras.join(' ');
+      show({
+        title: 'Objectives', paragraphs: paras, say: 'Objectives. ' + read, keepId, label: 'Drill orders · Day ' + campaign.day, stamp: 'Training',
+        choices: [{ id: 'again', label: 'Hear it again', act: () => speech.speak(read) }, { id: 'back', label: 'Back', act: () => showPause('objectives') }],
+      });
+      return;
+    }
     const paras = R.G.objectives(campaign, mapFor(), R.D.whereIs);
     const read = paras.join(' ');
     show({
@@ -759,9 +911,11 @@
       }) },
     ];
     // Reset Progress is two-step: the first choice arms it and says what it deletes.
-    if (campaign) choices.push({ id: 'reset', label: resetArmed ? 'Reset progress: choose again to delete your game' : 'Reset progress', act: () => {
-      if (!resetArmed) { resetArmed = true; again('reset', 'Reset progress deletes your saved game, and it can\'t be undone. Choose Reset progress again to delete it, or anything else to keep it.'); return; }
-      resetArmed = false; store.remove('campaign'); campaign = null;
+    // It deletes the campaign and any training in progress, whichever is being played.
+    if (campaign || savedDrill()) choices.push({ id: 'reset', label: resetArmed ? 'Reset progress: choose again to delete your game' : 'Reset progress', act: () => {
+      if (!resetArmed) { resetArmed = true; again('reset', 'Reset progress deletes your saved game and any training in progress, and it can\'t be undone. Choose Reset progress again to delete it, or anything else to keep it.'); return; }
+      resetArmed = false; store.remove('campaign'); store.remove('drill');
+      R.M.useLayout('valley'); slot = 'campaign'; campaign = null; map = null;
       settingsBack = () => showMain('settings');
       again('back', 'Progress reset. Your saved game has been deleted.');
     } });
