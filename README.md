@@ -2,6 +2,8 @@
 
 A turn-based strategy game set in the world of the SCP Foundation, played entirely with one or two switches. It's built for [Benny's hub](https://github.com/NARBEHOUSE/Narbehouse.github.io) and the switch hub.
 
+Play it: https://southernadd-cmyk.github.io/scp/
+
 - [docs/DESIGN.md](docs/DESIGN.md): the rules, the architecture and the accessibility plan
 - [docs/STORY.md](docs/STORY.md): the story outline
 
