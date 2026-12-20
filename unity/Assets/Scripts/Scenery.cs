@@ -159,6 +159,7 @@ namespace Unremembered
         void Thing(Thing t, Vector3 at)
         {
             bool ours = t.held != "hushed";
+            if (at.y < Ground.IceLevel) at.y = Ground.IceLevel;   // on a lake: stand on the ice, not the lake bed
             switch (t.kind)
             {
                 case "site": Site(at, ours); break;
@@ -253,14 +254,14 @@ namespace Unremembered
             float yaw = R(-12f, 12f);
             var q = Quaternion.Euler(0f, yaw, 0f);
             Vector3 L(float x, float y, float z) => at + q * new Vector3(x, y, z);
-            k.Box("Metal", at + Vector3.down * 1f, 26f, 10f, 16f, yaw);
-            k.Box("Concrete", L(0f, 9f, 0f), 26.6f, 0.6f, 16.6f, yaw);   // the parapet
+            k.Box("Concrete", at + Vector3.down * 1f, 26f, 10f, 16f, yaw);
+            k.Box("Metal", L(0f, 9f, 0f), 26.6f, 0.6f, 16.6f, yaw);   // the parapet
             k.Box("Sign", L(0f, 6.4f, -8.08f), 14f, 1.6f, 0.2f, yaw);
             k.Box("Window", L(0f, -1f, -8.05f), 8f, 4.2f, 0.2f, yaw);   // the lit glass front
             for (int i = -2; i <= 2; i++) k.Box("Metal", L(i * 1.6f, -1f, -8.15f), 0.12f, 4.2f, 0.12f, yaw);   // mullions
             k.Box("Metal", L(0f, 3.2f, -9.4f), 10f, 0.35f, 3f, yaw);   // the canopy
             foreach (float s in new[] { -4.8f, 4.8f }) k.Limb("Metal", L(s, -1f, -10.7f), L(s, 3.2f, -10.7f), 0.1f, 0.1f, 5);
-            foreach (float s in new[] { -14f, 0f, 14f })
+            foreach (float s in new[] { -15f, 15f })
             {
                 var foot = On(L(s, 0f, -20f).x, L(s, 0f, -20f).z);
                 k.Limb("Metal", foot, foot + Vector3.up * 7f, 0.12f, 0.08f, 5);
@@ -486,7 +487,7 @@ namespace Unremembered
         // legs running into a slick that spreads across the snow in a ragged stain.
         void Scp106(Vector3 at)
         {
-            Stain(at, 3.2f * A);
+            Stain(at, 2.3f * A);
             Body("Tar", at, P3(-1.05f, -0.12f, -1.05f), P3(1.05f, 1.8f, 1.05f), 0.04f, p =>
             {
                 float x = Mathf.Abs(p.x);
@@ -526,9 +527,9 @@ namespace Unremembered
         // A warm, wobbling blob of orange jelly, settled on the snow, with a smaller lump on top.
         void Scp999(Vector3 at)
         {
-            Body("Jelly", at, P3(-1.1f, -0.05f, -1.0f), P3(1.3f, 1.35f, 1.0f), 0.035f, p =>
+            Body("Jelly", at + Vector3.down * 0.15f, P3(-1.1f, -0.05f, -1.0f), P3(1.3f, 1.35f, 1.0f), 0.035f, p =>
             {
-                float d = Organic.Ellipsoid(p, P3(0f, 0.45f, 0f), P3(0.95f, 0.55f, 0.85f));
+                float d = Organic.Ellipsoid(p, P3(0f, 0.4f, 0f), P3(1.0f, 0.6f, 0.9f));   // wide at the base, so it sits
                 d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0.3f, 0.88f, -0.08f), P3(0.45f, 0.38f, 0.42f)), 0.25f);
                 d = Organic.SMin(d, Organic.Ellipsoid(p, P3(-0.45f, 0.22f, 0.35f), P3(0.5f, 0.28f, 0.45f)), 0.2f);
                 d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0.55f, 0.15f, -0.55f), P3(0.35f, 0.18f, 0.3f)), 0.2f);

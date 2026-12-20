@@ -49,6 +49,15 @@
     if (c) root.style.setProperty('--highlight', c); else root.style.removeProperty('--highlight');
     if (current && current.view) drawView();
     if (current && current.panel) drawPanel(current);
+    if (current) drawTitleArt(current);
+  }
+  // The title screen's backdrop: only on the main menu, never in high contrast or words only, and
+  // still when motion is reduced.
+  function drawTitleArt(spec) {
+    const el = $('title-art'), on = !!(spec && spec.titleArt) && !highContrast() && game.graphics !== 'text';
+    document.body.classList.toggle('title-screen', on);
+    el.hidden = !on;
+    if (on) TitleArt.start(el, { motion: !reducedMotion() }); else TitleArt.stop();
   }
   function saveDisplay() { store.write('display', display); applyDisplay(); }
 
@@ -124,6 +133,7 @@
     current = spec;
     document.body.classList.toggle('in-view', !!spec.view);
     document.body.classList.toggle('doc', !spec.view);
+    drawTitleArt(spec);
     drawLabel(spec.view && !spec.drillPage ? '' : spec.label || 'SCP Foundation · Reach Command');
     drawPanel(spec);
     $('screen-title').textContent = spec.title;
@@ -218,7 +228,7 @@
     );
     const paragraphs = [];
     if (store.profile.mode === 'invalid') paragraphs.push({ text: 'This hub launch could not be matched to a player, so progress won\'t be saved. Return to the hub and open the game again.', className: 'note' });
-    show({ title: 'SCP: Unremembered', paragraphs, choices, keepId, say: store.profile.mode === 'invalid' ? paragraphs[0].text : null });
+    show({ title: 'SCP: Unremembered', titleArt: true, paragraphs, choices, keepId, say: store.profile.mode === 'invalid' ? paragraphs[0].text : null });
   }
 
   // Starting a new campaign replaces the only save, so ask first. The safe choice comes first.
