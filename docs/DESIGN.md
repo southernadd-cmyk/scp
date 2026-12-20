@@ -226,7 +226,7 @@ The game's state and rules are plain JavaScript modules in the shell. Unity is t
 
 ### The Unity side
 
-- **Version:** Unity 6 LTS (6000.0.86f1), with the built-in render pipeline and one unlit vertex-colour shader, built for WebGL.
+- **Version:** Unity 6.3 LTS (6000.3.28f1; the 6.0 line is now Extended LTS, which needs a paid licence), with the built-in render pipeline and one unlit vertex-colour shader, built for WebGL.
 - **Built on GitHub, not on a PC:** the development PC has no room for the Unity editor, so GitHub Actions builds the project with GameCI and commits the build to `view3d/`. Nothing is set up by hand in the editor: the build script makes the scene and the settings in code. See `unity/README.md`.
 - **No Unity audio at all:** the audio module isn't in the project, and "Disable Unity Audio" is set.
 - **Graphics setting:** Auto, High and Standard use the Unity view once it has loaded (High at the screen's full resolution, Standard at three quarters); Low uses the 2D picture; Words only draws nothing. The 2D picture also stands in while Unity loads, before the first build, and on devices without WebGL 2.

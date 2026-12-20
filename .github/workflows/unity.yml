@@ -48,7 +48,7 @@ jobs:
           restore-keys: |
             Library-WebGL-
 
-      - name: Build with Unity 6 (GameCI)
+      - name: Build with Unity 6.3 LTS (GameCI)
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}

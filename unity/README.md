@@ -1,6 +1,6 @@
 # The Unity view
 
-This folder is a Unity 6 project (6000.0.86f1) that draws the landscape. Nobody needs Unity installed:
+This folder is a Unity 6.3 LTS project (6000.3.28f1) that draws the landscape. Nobody needs Unity installed:
 GitHub builds it for WebGL whenever anything in this folder changes, and commits the build to
 `view3d/`, where the page loads it. Until there is a build, or on a device without WebGL 2, the game
 uses its 2D picture instead.
