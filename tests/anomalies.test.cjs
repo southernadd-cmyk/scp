@@ -225,3 +225,10 @@ test('night warns about the sculpture, the hunt, the stain and the physician', (
   Object.assign(s.scp.s106, { x: 40, y: 44 });
   assert.strictEqual(A.nightWarnings(s).length, 2);
 });
+
+test('SCP-999 is in view while it waits, and not once someone carries it', () => {
+  const s = W.create(7, 'full');
+  assert.ok(A.presences(s).some(p => p.kind === 'scp999'));
+  s.scp.s999.holder = 'mara';
+  assert.ok(!A.presences(s).some(p => p.kind === 'scp999'));
+});

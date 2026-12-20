@@ -186,23 +186,89 @@ namespace Unremembered
                     // Grey, still figures.
                     for (int i = 0, n = r.Next(5, 9); i < n; i++) Figure(at + new Vector3(R(r, -3f, 3f), 0f, R(r, -2f, 2f)), 1.7f, C(hc, 0.55f, 0.57f, 0.6f, light, 0.45f));
                     break;
-                // The anomalies are presences, never detail.
+                // The anomalies are presences: a silhouette you'd know, never detail or harm.
+                // Each faces the camera, which looks along +z, so its front is towards -z.
                 case "scp173":
-                    kit.Cone(at, 0.45f, 2.3f, 4, C(hc, 0.6f, 0.55f, 0.45f, light, 0.4f));
+                {
+                    // Hunched concrete, a little rebar, old paint.
+                    var stone = C(hc, 0.6f, 0.56f, 0.48f, light, 0.4f);
+                    kit.Limb(at, at + new Vector3(0f, 1.6f, 0.12f), 0.42f, 0.3f, stone);
+                    kit.Octahedron(at + new Vector3(0f, 1.95f, -0.05f), 0.32f, stone);
+                    kit.Limb(at + new Vector3(-0.34f, 1.45f, 0f), at + new Vector3(-0.42f, 0.55f, -0.05f), 0.09f, 0.07f, stone);
+                    kit.Limb(at + new Vector3(0.34f, 1.45f, 0f), at + new Vector3(0.42f, 0.55f, -0.05f), 0.09f, 0.07f, stone);
+                    if (!hc)
+                    {
+                        kit.Limb(at + new Vector3(0.2f, 1.3f, 0.2f), at + new Vector3(0.45f, 1.9f, 0.35f), 0.03f, 0.02f, C(hc, 0.35f, 0.22f, 0.15f, light, 0.4f));
+                        kit.Box(at + new Vector3(0.06f, 1.78f, -0.3f), 0.2f, 0.24f, 0.04f, C(hc, 0.5f, 0.16f, 0.1f, light, 0.5f));
+                        kit.Box(at + new Vector3(-0.05f, 0.9f, -0.38f), 0.5f, 0.08f, 0.04f, C(hc, 0.2f, 0.45f, 0.25f, light, 0.5f));
+                    }
                     break;
+                }
                 case "scp096":
-                    Figure(at, 2.6f, hc ? Color.white : new Color(0.93f, 0.92f, 0.88f));
+                {
+                    // Very tall, very thin, pale; arms that reach past the knees.
+                    var pale = hc ? Color.white : new Color(0.93f, 0.92f, 0.88f);
+                    kit.Limb(at + new Vector3(-0.15f, 0f, 0f), at + new Vector3(-0.1f, 1.35f, 0f), 0.07f, 0.08f, pale);
+                    kit.Limb(at + new Vector3(0.15f, 0f, 0f), at + new Vector3(0.1f, 1.35f, 0f), 0.07f, 0.08f, pale);
+                    kit.Limb(at + new Vector3(0f, 1.3f, 0f), at + new Vector3(0f, 2.4f, -0.15f), 0.15f, 0.19f, pale);
+                    kit.Limb(at + new Vector3(-0.24f, 2.3f, -0.12f), at + new Vector3(-0.36f, 0.4f, -0.15f), 0.055f, 0.045f, pale);
+                    kit.Limb(at + new Vector3(0.24f, 2.3f, -0.12f), at + new Vector3(0.36f, 0.4f, -0.15f), 0.055f, 0.045f, pale);
+                    kit.Octahedron(at + new Vector3(0f, 2.62f, -0.2f), 0.16f, pale);
                     break;
+                }
                 case "scp682":
-                    kit.Dome(at, 5f, 2.2f, 1.6f, C(hc, 0.2f, 0.24f, 0.18f, light, 0.5f));
+                {
+                    // A long, low bulk with a ridge of spines, side-on.
+                    var hide = C(hc, 0.22f, 0.25f, 0.18f, light, 0.5f);
+                    var bone = C(hc, 0.6f, 0.57f, 0.47f, light, 0.5f);
+                    const float rx = 4.2f, hgt = 1.7f;
+                    kit.Dome(at, rx, 1.6f, hgt, hide);
+                    kit.Dome(at + new Vector3(4.5f, 0f, -0.2f), 1.3f, 0.95f, 1.05f, hide);
+                    kit.Limb(at + new Vector3(-3.6f, 0.5f, 0f), at + new Vector3(-7.2f, 0.1f, 0.5f), 0.55f, 0.1f, hide);
+                    foreach (float sx in new[] { -2.4f, 2.2f })
+                        foreach (float sz in new[] { -1.1f, 1.1f })
+                            kit.Limb(at + new Vector3(sx, 0.8f, sz), at + new Vector3(sx * 1.08f, 0f, sz * 1.3f), 0.3f, 0.25f, hide);
+                    for (int i = -3; i <= 3; i++)
+                    {
+                        float x = i * 0.95f, top = hgt * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x / (rx * rx)));
+                        kit.Cone(at + new Vector3(x, top - 0.15f, 0f), 0.2f, 0.6f + R(r, 0f, 0.4f), 4, bone);
+                    }
                     break;
+                }
                 case "scp049":
-                    kit.Cone(at, 0.6f, 2.1f, 6, C(hc, 0.1f, 0.1f, 0.11f, 1f));
-                    kit.Octahedron(at + Vector3.up * 2.25f, 0.28f, C(hc, 0.12f, 0.12f, 0.12f, 1f));
+                {
+                    // A long dark coat, a hat, and a pale beaked mask.
+                    var coat = C(hc, 0.1f, 0.1f, 0.11f, 1f);
+                    var mask = C(hc, 0.86f, 0.83f, 0.74f, light, 0.6f);
+                    kit.Limb(at, at + new Vector3(0f, 1.75f, 0f), 0.5f, 0.27f, coat);
+                    kit.Limb(at + new Vector3(-0.3f, 1.65f, 0f), at + new Vector3(-0.38f, 0.85f, -0.08f), 0.08f, 0.07f, coat);
+                    kit.Limb(at + new Vector3(0.3f, 1.65f, 0f), at + new Vector3(0.38f, 0.85f, -0.08f), 0.08f, 0.07f, coat);
+                    kit.Octahedron(at + new Vector3(0f, 1.98f, 0f), 0.2f, coat);
+                    kit.Limb(at + new Vector3(0f, 1.98f, -0.14f), at + new Vector3(0.05f, 1.74f, -0.62f), 0.09f, 0.012f, mask);
+                    kit.Disc(at, 0.42f, 0.42f, 2.16f, coat, 10, true);
+                    kit.Cylinder(at + Vector3.up * 2.16f, 0.22f, 0.36f, 8, coat);
+                    kit.Disc(at, 0.22f, 0.22f, 2.52f, coat, 8, true);
                     break;
+                }
                 case "scp106":
+                {
+                    // Half-risen from its stain, leaning on it.
+                    var dark = hc ? Color.white : new Color(0.09f, 0.07f, 0.05f);
                     kit.Disc(at, 3.5f, 2.2f, 0.05f, hc ? Color.white : new Color(0.08f, 0.06f, 0.04f), 16, false);
+                    kit.Limb(at + new Vector3(0f, -0.3f, 0.3f), at + new Vector3(0f, 1.2f, 0.05f), 0.3f, 0.22f, dark);
+                    kit.Octahedron(at + new Vector3(0f, 1.46f, -0.02f), 0.22f, dark);
+                    kit.Limb(at + new Vector3(-0.28f, 1.0f, 0.05f), at + new Vector3(-1.1f, 0.06f, -0.5f), 0.08f, 0.06f, dark);
+                    kit.Limb(at + new Vector3(0.28f, 1.0f, 0.05f), at + new Vector3(1.1f, 0.06f, -0.5f), 0.08f, 0.06f, dark);
                     break;
+                }
+                case "scp999":
+                {
+                    // A friendly orange blob, waiting.
+                    var jelly = hc ? Color.white : C(hc, 1f, 0.56f, 0.12f, light, 0.55f);
+                    kit.Dome(at, 0.95f, 0.85f, 0.75f, jelly);
+                    kit.Dome(at + new Vector3(0.3f, 0.45f, -0.1f), 0.45f, 0.42f, 0.42f, jelly);
+                    break;
+                }
             }
         }
 
@@ -316,6 +382,23 @@ namespace Unremembered
                     Quad(P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1), col);
                 }
             }
+        }
+
+        // A four-sided limb from a to b, tapering from r0 to r1, with its end closed.
+        public void Limb(Vector3 a, Vector3 b, float r0, float r1, Color col)
+        {
+            var dir = (b - a).normalized;
+            var u = Vector3.Cross(dir, Mathf.Abs(dir.z) > 0.9f ? Vector3.right : Vector3.forward).normalized;
+            var w = Vector3.Cross(dir, u);
+            var p = new Vector3[4]; var q = new Vector3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = (i + 0.5f) * Mathf.PI / 2f;
+                var off = u * Mathf.Cos(ang) + w * Mathf.Sin(ang);
+                p[i] = a + off * r0; q[i] = b + off * r1;
+            }
+            for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; Quad(p[i], p[j], q[j], q[i], col); }
+            Quad(q[0], q[1], q[2], q[3], col);
         }
 
         public void Octahedron(Vector3 centre, float r, Color col)

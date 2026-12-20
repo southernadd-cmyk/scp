@@ -26,4 +26,4 @@ Then open http://localhost:8137. To try it inside a stand-in hub, open http://lo
 
 ## Licence
 
-The SCP Foundation material is from the [SCP Wiki](https://scp-wiki.wikidot.com/), licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The game's story and text are shared under the same licence. A full attribution list will be in ATTRIBUTION.md as the story content goes in.
+The SCP Foundation material is from the [SCP Wiki](https://scp-wiki.wikidot.com/), licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The game's story and text are shared under the same licence. See [ATTRIBUTION.md](ATTRIBUTION.md) for the font, the logo and the articles the game draws on.

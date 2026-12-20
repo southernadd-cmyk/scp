@@ -381,6 +381,7 @@
     if (z.s682.away === 0) out.push({ kind: 'scp682', x: z.s682.x, y: z.s682.y, name: 'SCP-682' });
     out.push({ kind: 'scp049', x: z.s049.x, y: z.s049.y, name: 'the physician' });
     out.push({ kind: 'scp106', x: z.s106.x, y: z.s106.y, name: 'a dark stain', near: 4 });
+    if (z.s999.holder === null) out.push({ kind: 'scp999', x: z.s999.x, y: z.s999.y, name: 'SCP-999' });
     return out;
   }
 
