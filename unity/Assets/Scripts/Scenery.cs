@@ -245,14 +245,39 @@ namespace Unremembered
             k.Box("Glass", at + new Vector3(0f, 7f, -2.9f), 0.8f, 2.6f, 1.2f);
         }
 
+        // A furniture store far too big for where it stands (SCP-3008's doors): a long blank block
+        // with a flat roof, a pale sign band, and a glass front lit from inside even when nobody is
+        // there. Lamp posts and a few abandoned trolleys stand in the snow outside.
         void Warehouse(Vector3 at, bool lit)
         {
-            float yaw = R(-15f, 15f);
-            k.Box("Metal", at + Vector3.down * 1f, 18f, 8f, 12f, yaw);
-            k.Roof("Roof", at + Vector3.up * 7f, 18.4f, 12.4f, 1.8f, yaw);
+            float yaw = R(-12f, 12f);
             var q = Quaternion.Euler(0f, yaw, 0f);
-            k.Box("Glass", at + q * new Vector3(0f, 0f, -6.05f), 6f, 5f, 0.2f, yaw);
-            if (lit) k.Box("Flood", at + q * new Vector3(0f, 5.6f, -6.3f), 1f, 0.4f, 0.5f, yaw);
+            Vector3 L(float x, float y, float z) => at + q * new Vector3(x, y, z);
+            k.Box("Metal", at + Vector3.down * 1f, 26f, 10f, 16f, yaw);
+            k.Box("Concrete", L(0f, 9f, 0f), 26.6f, 0.6f, 16.6f, yaw);   // the parapet
+            k.Box("Sign", L(0f, 6.4f, -8.08f), 14f, 1.6f, 0.2f, yaw);
+            k.Box("Window", L(0f, -1f, -8.05f), 8f, 4.2f, 0.2f, yaw);   // the lit glass front
+            for (int i = -2; i <= 2; i++) k.Box("Metal", L(i * 1.6f, -1f, -8.15f), 0.12f, 4.2f, 0.12f, yaw);   // mullions
+            k.Box("Metal", L(0f, 3.2f, -9.4f), 10f, 0.35f, 3f, yaw);   // the canopy
+            foreach (float s in new[] { -4.8f, 4.8f }) k.Limb("Metal", L(s, -1f, -10.7f), L(s, 3.2f, -10.7f), 0.1f, 0.1f, 5);
+            foreach (float s in new[] { -14f, 0f, 14f })
+            {
+                var foot = On(L(s, 0f, -20f).x, L(s, 0f, -20f).z);
+                k.Limb("Metal", foot, foot + Vector3.up * 7f, 0.12f, 0.08f, 5);
+                k.Box(lit ? "Flood" : "Metal", foot + Vector3.up * 7f, 1.2f, 0.25f, 0.5f, yaw);
+            }
+            for (int i = 0; i < 3; i++) { var spot = L(R(-9f, 9f), 0f, R(-17f, -12f)); Trolley(On(spot.x, spot.z), yaw + R(-60f, 60f)); }
+        }
+
+        void Trolley(Vector3 at, float yaw)
+        {
+            var q = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 L(float x, float y, float z) => at + q * new Vector3(x, y, z);
+            foreach (float x in new[] { -0.35f, 0.35f }) foreach (float z in new[] { -0.45f, 0.45f })
+                k.Limb("Metal", L(x, 0.05f, z), L(x * 1.15f, 0.95f, z * 1.15f), 0.025f, 0.025f, 3);
+            k.Box("Metal", L(0f, 0.95f, 0f), 0.85f, 0.06f, 1.05f, yaw);
+            k.Box("Metal", L(0f, 0.4f, 0f), 0.75f, 0.04f, 0.95f, yaw);
+            k.Limb("Metal", L(-0.42f, 1.05f, 0.6f), L(0.42f, 1.05f, 0.6f), 0.03f, 0.03f, 4);
         }
 
         void Depot(Vector3 at, bool lit)
@@ -368,56 +393,147 @@ namespace Unremembered
             k.Box("PaintGreen", at + V(-0.05f, 0.9f, -0.4f), 0.5f * A, 0.08f * A, 0.04f * A, faceYaw);
         }
 
+        // A smooth body from a distance field in the anomaly's own frame (front is -z, unscaled),
+        // turned to face the camera and scaled up like the others.
+        void Body(string mat, Vector3 at, Vector3 min, Vector3 max, float cell, System.Func<Vector3, float> d)
+        {
+            var q = Quaternion.Euler(0f, faceYaw, 0f);
+            k.Field(mat, min, max, cell, d, p => at + q * (p * A), n => q * n);
+        }
+        static Vector3 P3(float x, float y, float z) => new Vector3(x, y, z);
+
+        // Very tall and starved-thin, hunched, with arms that hang past its knees.
         void Scp096(Vector3 at)
         {
-            k.Limb("Pale", at + V(-0.15f, 0f, 0f), at + V(-0.1f, 1.35f, 0f), 0.07f * A, 0.08f * A, 4);
-            k.Limb("Pale", at + V(0.15f, 0f, 0f), at + V(0.1f, 1.35f, 0f), 0.07f * A, 0.08f * A, 4);
-            k.Limb("Pale", at + V(0f, 1.3f, 0f), at + V(0f, 2.4f, -0.15f), 0.15f * A, 0.19f * A, 5);
-            k.Limb("Pale", at + V(-0.24f, 2.3f, -0.12f), at + V(-0.36f, 0.4f, -0.15f), 0.055f * A, 0.045f * A, 4);
-            k.Limb("Pale", at + V(0.24f, 2.3f, -0.12f), at + V(0.36f, 0.4f, -0.15f), 0.055f * A, 0.045f * A, 4);
-            k.Lump("Pale", at + V(0f, 2.62f, -0.2f), 0.15f * A, 0.18f * A, 0.15f * A);
+            Body("Pale", at, P3(-0.55f, -0.05f, -0.55f), P3(0.55f, 2.85f, 0.3f), 0.028f, p =>
+            {
+                float x = Mathf.Abs(p.x);   // the body is the same on both sides
+                var q = new Vector3(x, p.y, p.z);
+                float d = Organic.Capsule(q, P3(0.11f, 0f, 0f), P3(0.1f, 1.28f, 0f), 0.05f, 0.07f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0f, 1.3f, 0f), P3(0.13f, 0.09f, 0.09f)), 0.05f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(0f, 1.32f, 0f), P3(0f, 2.22f, -0.14f), 0.07f, 0.16f), 0.05f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0f, 2.2f, -0.13f), P3(0.27f, 2.17f, -0.12f), 0.07f, 0.06f), 0.05f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(0f, 2.22f, -0.14f), P3(0f, 2.45f, -0.27f), 0.055f, 0.05f), 0.04f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0f, 2.56f, -0.31f), P3(0.12f, 0.17f, 0.14f)), 0.04f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.27f, 2.17f, -0.12f), P3(0.33f, 1.3f, -0.2f), 0.045f, 0.04f), 0.03f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.33f, 1.3f, -0.2f), P3(0.37f, 0.36f, -0.26f), 0.04f, 0.033f), 0.03f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.37f, 0.36f, -0.26f), P3(0.39f, 0.1f, -0.28f), 0.035f, 0.02f), 0.02f);
+                return d + Organic.Rough(p, 9f, 0.008f);   // ribs and knuckles, just
+            });
         }
 
+        // A huge reptile, side-on: a heavy body on splayed legs, a long tail, a jaw hanging open,
+        // a ridge of bone spines and two dim eyes. Rough, scarred hide.
         void Scp682(Vector3 at)
         {
-            const float rx = 4.2f, hgt = 1.7f;
-            k.Dome("Hide", at, rx * A, 1.6f * A, hgt * A, 14, 5, faceYaw);
-            k.Dome("Hide", at + V(4.5f, 0f, -0.2f), 1.3f * A, 0.95f * A, 1.05f * A, 10, 4, faceYaw);
-            k.Limb("Hide", at + V(-3.6f, 0.5f, 0f), at + V(-7.2f, 0.1f, 0.5f), 0.55f * A, 0.1f * A, 6);
-            foreach (float sx in new[] { -2.4f, 2.2f })
-                foreach (float sz in new[] { -1.1f, 1.1f })
-                    k.Limb("Hide", at + V(sx, 0.8f, sz), at + V(sx * 1.08f, 0f, sz * 1.3f), 0.3f * A, 0.25f * A, 5);
-            for (int i = -3; i <= 3; i++)
+            float TailZ(float x) => x > -2.3f ? 0f : x > -4.2f ? Mathf.Lerp(0f, 0.5f, (-2.3f - x) / 1.9f) : Mathf.Lerp(0.5f, 1.3f, (-4.2f - x) / 2f);
+            float Shape(Vector3 p)
             {
-                float x = i * 0.95f, top = hgt * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x / (rx * rx)));
-                k.Cone("Bone", at + V(x, top - 0.15f, 0f), 0.2f * A, (0.6f + R(0f, 0.4f)) * A, 4);
+                var side = new Vector3(p.x, p.y, Mathf.Abs(p.z));   // the legs, either side
+                float d = Organic.Ellipsoid(p, P3(0f, 1.1f, 0f), P3(2.6f, 0.95f, 1.15f));
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(1.4f, 1.3f, 0f), P3(1.2f, 0.9f, 1.1f)), 0.4f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(2.2f, 1.3f, 0f), P3(3.4f, 1.55f, 0f), 0.75f, 0.55f), 0.3f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(4.1f, 1.62f, 0f), P3(0.95f, 0.42f, 0.55f)), 0.25f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(4.1f, 1.55f, 0f), P3(5.0f, 1.42f, 0f), 0.4f, 0.24f), 0.15f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(3.55f, 1.12f, 0f), P3(4.75f, 0.72f, 0f), 0.33f, 0.15f), 0.08f);   // the open jaw
+                d = Organic.SMin(d, Organic.Capsule(p, P3(-2.3f, 1.0f, 0f), P3(-4.2f, 0.7f, 0.5f), 0.75f, 0.45f), 0.3f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(-4.2f, 0.7f, 0.5f), P3(-6.2f, 0.35f, 1.3f), 0.45f, 0.2f), 0.2f);
+                d = Organic.SMin(d, Organic.Capsule(p, P3(-6.2f, 0.35f, 1.3f), P3(-7.6f, 0.2f, 2.3f), 0.2f, 0.06f), 0.1f);
+                foreach (float lx in new[] { 1.6f, -1.5f })
+                {
+                    float o = lx > 0f ? 1f : -1f;
+                    d = Organic.SMin(d, Organic.Capsule(side, P3(lx, 1.0f, 0.8f), P3(lx + 0.4f * o, 0.55f, 1.55f), 0.45f, 0.33f), 0.25f);
+                    d = Organic.SMin(d, Organic.Capsule(side, P3(lx + 0.4f * o, 0.55f, 1.55f), P3(lx + 0.5f * o, 0.06f, 1.65f), 0.33f, 0.3f), 0.15f);
+                    d = Organic.SMin(d, Organic.Ellipsoid(side, P3(lx + 0.75f * o, 0.06f, 1.7f), P3(0.5f, 0.13f, 0.32f)), 0.12f);
+                }
+                return Mathf.Max(d, -p.y - 0.02f) + Organic.Rough(p, 1.7f, 0.12f) + Organic.Rough(p, 6f, 0.03f);
+            }
+            Body("Hide", at, P3(-8.0f, -0.1f, -2.2f), P3(5.5f, 2.7f, 2.8f), 0.1f, Shape);
+            // Spines along the back and tail, leaning back; each starts where the hide is.
+            for (float x = -6.4f; x <= 3.4f; x += 0.7f)
+            {
+                float z = TailZ(x), y = 3f;
+                while (y > 0f && Shape(P3(x, y, z)) > 0f) y -= 0.05f;
+                if (y <= 0f) continue;
+                float len = Mathf.Lerp(0.35f, 0.95f, Mathf.Clamp01((x + 6.4f) / 6f)) * (x > 2.4f ? 0.6f : 1f) * R(0.8f, 1.2f);
+                var b = at + V(x, y - 0.12f, z);
+                k.Limb("Bone", b, b + V(-0.35f * len, len, 0f), 0.13f * A * len, 0.01f, 4);
+            }
+            foreach (float s in new[] { -1f, 1f }) k.Lump("Eye", at + V(4.45f, 1.82f, 0.4f * s), 0.06f * A, 0.05f * A, 0.06f * A);
+        }
+
+        // A plague doctor: a long robe flaring to the ground, a short cape, gloved hands, a doctor's
+        // bag, the beaked mask and a wide hat.
+        void Scp049(Vector3 at)
+        {
+            k.Limb("Coat", at, at + V(0f, 1.7f, 0f), 0.55f * A, 0.24f * A, 10);
+            k.Limb("Coat", at + V(0f, 1.25f, 0.02f), at + V(0f, 1.78f, 0.02f), 0.42f * A, 0.3f * A, 10);   // the cape
+            k.Limb("Coat", at + V(-0.3f, 1.62f, 0f), at + V(-0.36f, 0.95f, -0.12f), 0.08f * A, 0.07f * A, 5);
+            k.Limb("Coat", at + V(0.3f, 1.62f, 0f), at + V(0.4f, 0.95f, -0.06f), 0.08f * A, 0.07f * A, 5);
+            k.Lump("Glove", at + V(-0.36f, 0.9f, -0.13f), 0.07f * A, 0.08f * A, 0.07f * A);
+            k.Lump("Glove", at + V(0.4f, 0.9f, -0.07f), 0.07f * A, 0.08f * A, 0.07f * A);
+            k.Box("Leather", at + V(0.42f, 0.45f, -0.05f), 0.42f * A, 0.3f * A, 0.18f * A, faceYaw);
+            k.Limb("Leather", at + V(0.3f, 0.75f, -0.05f), at + V(0.42f, 0.9f, -0.06f), 0.02f * A, 0.02f * A, 3);
+            k.Limb("Leather", at + V(0.54f, 0.75f, -0.05f), at + V(0.42f, 0.9f, -0.06f), 0.02f * A, 0.02f * A, 3);
+            k.Lump("Coat", at + V(0f, 1.98f, 0f), 0.19f * A, 0.21f * A, 0.19f * A);
+            k.Limb("Mask", at + V(0f, 1.99f, -0.12f), at + V(0.03f, 1.72f, -0.7f), 0.1f * A, 0.012f * A, 6);
+            foreach (float s in new[] { -1f, 1f }) k.Lump("Glass", at + V(0.08f * s, 2.03f, -0.17f), 0.04f * A, 0.04f * A, 0.02f * A);
+            k.Cylinder("Coat", at + V(0f, 2.14f, 0f), 0.46f * A, 0.04f * A, 14);
+            k.Cylinder("Coat", at + V(0f, 2.16f, 0f), 0.22f * A, 0.36f * A, 12);
+        }
+
+        // An old man half-melted into his own corrosion: stooped, arms hanging long and dripping, his
+        // legs running into a slick that spreads across the snow in a ragged stain.
+        void Scp106(Vector3 at)
+        {
+            Stain(at, 3.2f * A);
+            Body("Tar", at, P3(-1.05f, -0.12f, -1.05f), P3(1.05f, 1.8f, 1.05f), 0.04f, p =>
+            {
+                float x = Mathf.Abs(p.x);
+                var q = new Vector3(x, p.y, p.z);
+                float d = Organic.Capsule(p, P3(0f, 0.2f, 0.05f), P3(0f, 1.25f, -0.12f), 0.21f, 0.16f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.14f, 1.2f, -0.1f), P3(0.24f, 1.17f, -0.1f), 0.1f, 0.08f), 0.08f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0f, 1.47f, -0.22f), P3(0.14f, 0.17f, 0.15f)), 0.08f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.24f, 1.15f, -0.1f), P3(0.36f, 0.75f, -0.26f), 0.07f, 0.06f), 0.05f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.36f, 0.75f, -0.26f), P3(0.43f, 0.42f, -0.4f), 0.06f, 0.05f), 0.04f);
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.43f, 0.42f, -0.4f), P3(0.45f, 0.02f, -0.43f), 0.035f, 0.06f), 0.05f);   // a drip to the ground
+                d = Organic.SMin(d, Organic.Capsule(q, P3(0.1f, 0.6f, 0.02f), P3(0.14f, 0f, 0.06f), 0.1f, 0.13f), 0.08f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0f, 0f, 0f), P3(0.85f, 0.09f, 0.75f)), 0.3f);   // the slick
+                d = Mathf.Max(d, -p.y - 0.03f);
+                return d + Organic.Rough(p, 7f, 0.035f) + Organic.Rough(p, 18f, 0.01f);
+            });
+        }
+
+        // A ragged black stain on the snow, its edge broken up by noise.
+        void Stain(Vector3 at, float r)
+        {
+            const int n = 40;
+            var c = at + Vector3.up * 0.06f;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 Edge(int j)
+                {
+                    float a = j * Mathf.PI * 2f / n;
+                    float rr = r * (0.7f + 0.55f * Organic.Noise(new Vector3(Mathf.Cos(a) * 2.2f, Mathf.Sin(a) * 2.2f, at.x * 0.01f)));
+                    var e = new Vector3(c.x + Mathf.Cos(a) * rr, 0f, c.z + Mathf.Sin(a) * rr);
+                    e.y = g.Height(e.x, e.z) + 0.06f;
+                    return e;
+                }
+                k.Tri("Stain", c, Edge(i), Edge(i + 1), c - Vector3.up);
             }
         }
 
-        void Scp049(Vector3 at)
-        {
-            k.Limb("Coat", at, at + V(0f, 1.75f, 0f), 0.5f * A, 0.27f * A, 7);
-            k.Limb("Coat", at + V(-0.3f, 1.65f, 0f), at + V(-0.38f, 0.85f, -0.08f), 0.08f * A, 0.07f * A, 4);
-            k.Limb("Coat", at + V(0.3f, 1.65f, 0f), at + V(0.38f, 0.85f, -0.08f), 0.08f * A, 0.07f * A, 4);
-            k.Lump("Coat", at + V(0f, 1.98f, 0f), 0.19f * A, 0.21f * A, 0.19f * A);
-            k.Limb("Mask", at + V(0f, 1.98f, -0.14f), at + V(0.05f, 1.74f, -0.62f), 0.09f * A, 0.012f * A, 5);
-            k.Cylinder("Coat", at + V(0f, 2.14f, 0f), 0.42f * A, 0.04f * A, 12);
-            k.Cylinder("Coat", at + V(0f, 2.16f, 0f), 0.22f * A, 0.36f * A, 10);
-        }
-
-        void Scp106(Vector3 at)
-        {
-            k.Disc("Stain", at + Vector3.up * 0.06f, 3.2f * A, 3.2f * A, 20);
-            k.Limb("Tar", at + V(0f, -0.3f, 0.3f), at + V(0f, 1.2f, 0.05f), 0.3f * A, 0.22f * A, 6);
-            k.Lump("Tar", at + V(0f, 1.46f, -0.02f), 0.2f * A, 0.24f * A, 0.2f * A);
-            k.Limb("Tar", at + V(-0.28f, 1.0f, 0.05f), at + V(-1.1f, 0.06f, -0.5f), 0.08f * A, 0.06f * A, 4);
-            k.Limb("Tar", at + V(0.28f, 1.0f, 0.05f), at + V(1.1f, 0.06f, -0.5f), 0.08f * A, 0.06f * A, 4);
-        }
-
+        // A warm, wobbling blob of orange jelly, settled on the snow, with a smaller lump on top.
         void Scp999(Vector3 at)
         {
-            k.Dome("Jelly", at, 0.95f * A, 0.85f * A, 0.75f * A, 14, 5);
-            k.Dome("Jelly", at + V(0.3f, 0.45f, -0.1f), 0.45f * A, 0.42f * A, 0.42f * A, 10, 4);
+            Body("Jelly", at, P3(-1.1f, -0.05f, -1.0f), P3(1.3f, 1.35f, 1.0f), 0.035f, p =>
+            {
+                float d = Organic.Ellipsoid(p, P3(0f, 0.45f, 0f), P3(0.95f, 0.55f, 0.85f));
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0.3f, 0.88f, -0.08f), P3(0.45f, 0.38f, 0.42f)), 0.25f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(-0.45f, 0.22f, 0.35f), P3(0.5f, 0.28f, 0.45f)), 0.2f);
+                d = Organic.SMin(d, Organic.Ellipsoid(p, P3(0.55f, 0.15f, -0.55f), P3(0.35f, 0.18f, 0.3f)), 0.2f);
+                return Mathf.Max(d, -p.y) + Organic.Rough(p, 3f, 0.03f);
+            });
         }
     }
 }

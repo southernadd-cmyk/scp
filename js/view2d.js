@@ -70,7 +70,16 @@
           ctx.fillStyle = fill(22, 20, 8, 220); finish();
           ctx.beginPath(); ctx.rect(cx - size * 0.1, base - size * 0.65, size * 0.2, size * 0.25); ctx.fillStyle = fill(22, 20, 8, 220); finish();
           break;
-        case 'outpost': case 'depot': case 'sanatorium': case 'warehouse': case 'observatory':
+        case 'warehouse':
+          // The endless store: a long flat block, a pale sign band and a lit glass front.
+          ctx.rect(cx - size * 0.42, base - size * 0.3, size * 0.84, size * 0.3);
+          ctx.fillStyle = fill(30, 20, 6, 220); finish();
+          ctx.beginPath(); ctx.rect(cx - size * 0.22, base - size * 0.26, size * 0.44, size * 0.05);
+          ctx.fillStyle = contrast ? '#fff' : `rgba(235,235,228,${fade})`; ctx.fill();
+          ctx.beginPath(); ctx.rect(cx - size * 0.12, base - size * 0.13, size * 0.24, size * 0.13);
+          ctx.fillStyle = contrast ? '#fff' : `rgba(255,200,120,${fade})`; ctx.fill();
+          break;
+        case 'outpost': case 'depot': case 'sanatorium': case 'observatory':
           ctx.rect(cx - size * 0.25, base - size * 0.25, size * 0.5, size * 0.25);
           ctx.fillStyle = fill(26, 22, 8, 220); finish();
           ctx.beginPath(); ctx.moveTo(cx - size * 0.3, base - size * 0.25); ctx.lineTo(cx, base - size * 0.4); ctx.lineTo(cx + size * 0.3, base - size * 0.25); ctx.closePath(); ctx.fillStyle = fill(18, 18, 8, 220); finish();
@@ -107,60 +116,88 @@
           break;
         }
         case 'scp096': {
-          // Very tall, very thin, pale; arms that reach past the knees.
+          // Very tall, starved-thin and hunched; arms that hang past its knees.
           const u = size * 0.15;
-          ctx.rect(cx - u * 0.2, base - u * 1.35, u * 0.12, u * 1.35); ctx.rect(cx + u * 0.08, base - u * 1.35, u * 0.12, u * 1.35);
-          ctx.rect(cx - u * 0.17, base - u * 2.4, u * 0.34, u * 1.1);
-          ctx.rect(cx - u * 0.36, base - u * 2.3, u * 0.09, u * 1.9); ctx.rect(cx + u * 0.27, base - u * 2.3, u * 0.09, u * 1.9);
-          ctx.moveTo(cx + u * 0.16, base - u * 2.62); ctx.arc(cx, base - u * 2.62, u * 0.16, 0, Math.PI * 2);
+          const limb = (x0, y0, x1, y1, w0, w1) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+            ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.closePath(); };
+          const X = x => cx + x * u, Y = y => base - y * u;
+          for (const sd of [-1, 1]) {
+            limb(X(0.11 * sd), Y(0), X(0.1 * sd), Y(1.3), u * 0.06, u * 0.08);
+            limb(X(0.27 * sd), Y(2.17), X(0.33 * sd), Y(1.3), u * 0.05, u * 0.045);
+            limb(X(0.33 * sd), Y(1.3), X(0.39 * sd), Y(0.1), u * 0.045, u * 0.025);
+          }
+          limb(X(0), Y(1.3), X(0.02), Y(2.22), u * 0.08, u * 0.17);
+          limb(X(-0.28), Y(2.17), X(0.28), Y(2.17), u * 0.07, u * 0.07);
+          ctx.moveTo(X(0.14), Y(2.5)); ctx.ellipse(X(0.03), Y(2.5), u * 0.12, u * 0.17, 0, 0, Math.PI * 2);
           ctx.fillStyle = contrast ? '#fff' : 'rgb(235,232,225)'; ctx.fill();
           break;
         }
         case 'scp682': {
-          // A long, low bulk with a ridge of spines, side-on.
-          const u = size * 0.15;
-          for (let i = -3; i <= 3; i++) {
-            const x = cx + i * u * 0.95, top = base - u * 1.7 * Math.sqrt(Math.max(0, 1 - (i * 0.95 / 4.2) ** 2));
-            ctx.moveTo(x - u * 0.2, top + u * 0.15); ctx.lineTo(x, top - u * 0.65); ctx.lineTo(x + u * 0.2, top + u * 0.15); ctx.closePath();
+          // A huge reptile, side-on: a heavy body on splayed legs, a long tail, the jaw hanging open,
+          // and a ridge of spines.
+          const u = size * 0.15, X = x => cx + x * u, Y = y => base - y * u;
+          ctx.moveTo(X(-7.6), Y(0.2));
+          ctx.bezierCurveTo(X(-5), Y(0.7), X(-3.5), Y(1.6), X(-1.5), Y(2.05));
+          ctx.bezierCurveTo(X(0.5), Y(2.3), X(2.2), Y(2.4), X(3.4), Y(2.05));
+          ctx.bezierCurveTo(X(4.2), Y(2.15), X(4.9), Y(1.9), X(5.4), Y(1.45));
+          ctx.lineTo(X(4.6), Y(1.25)); ctx.lineTo(X(4.9), Y(0.65)); ctx.lineTo(X(3.6), Y(0.85));
+          ctx.bezierCurveTo(X(3.0), Y(0.6), X(2.6), Y(0.5), X(2.5), Y(0.1));
+          ctx.lineTo(X(1.7), Y(0.1)); ctx.lineTo(X(1.6), Y(0.4));
+          ctx.bezierCurveTo(X(0.5), Y(0.25), X(-0.8), Y(0.25), X(-1.3), Y(0.4));
+          ctx.lineTo(X(-1.4), Y(0.1)); ctx.lineTo(X(-2.3), Y(0.1)); ctx.lineTo(X(-2.4), Y(0.5));
+          ctx.bezierCurveTo(X(-4), Y(0.35), X(-6), Y(0.1), X(-7.6), Y(0.2));
+          ctx.fillStyle = contrast ? '#000' : 'rgb(45,50,38)'; finish();
+          ctx.beginPath();
+          for (let x = -5.6; x <= 3.0; x += 0.7) {
+            const top = x < -1.5 ? 0.7 + (x + 5.6) / 4.1 * 1.35 : 2.05 + 0.3 * Math.sin((x + 1.5) / 4.5 * Math.PI), h = 0.35 + 0.6 * Math.min(1, (x + 5.6) / 6);
+            ctx.moveTo(X(x - 0.15), Y(top - 0.1)); ctx.lineTo(X(x - 0.3), Y(top + h)); ctx.lineTo(X(x + 0.15), Y(top - 0.1)); ctx.closePath();
           }
           ctx.fillStyle = contrast ? '#000' : 'rgb(150,145,120)'; finish();
-          ctx.beginPath();
-          ctx.ellipse(cx, base, u * 4.2, u * 1.7, 0, Math.PI, Math.PI * 2); ctx.closePath();
-          ctx.moveTo(cx + u * 3.2, base); ctx.ellipse(cx + u * 4.5, base, u * 1.3, u * 1.05, 0, Math.PI, Math.PI * 2); ctx.closePath();
-          ctx.moveTo(cx - u * 3.6, base - u * 0.9); ctx.lineTo(cx - u * 7.2, base - u * 0.1); ctx.lineTo(cx - u * 3.6, base); ctx.closePath();
-          ctx.fillStyle = contrast ? '#000' : 'rgb(45,50,38)'; finish();
+          if (!contrast) { ctx.beginPath(); ctx.arc(X(4.45), Y(1.82), Math.max(1, u * 0.08), 0, Math.PI * 2); ctx.fillStyle = 'rgb(255,170,60)'; ctx.fill(); }
           break;
         }
         case 'scp049': {
-          // A long dark coat, a hat, and a pale beaked mask.
-          const u = size * 0.15;
-          ctx.moveTo(cx - u * 0.5, base); ctx.lineTo(cx - u * 0.27, base - u * 1.75); ctx.lineTo(cx + u * 0.27, base - u * 1.75); ctx.lineTo(cx + u * 0.5, base); ctx.closePath();
-          ctx.moveTo(cx + u * 0.2, base - u * 1.98); ctx.arc(cx, base - u * 1.98, u * 0.2, 0, Math.PI * 2);
-          ctx.rect(cx - u * 0.42, base - u * 2.2, u * 0.84, u * 0.07); ctx.rect(cx - u * 0.22, base - u * 2.55, u * 0.44, u * 0.36);
+          // A long dark robe flaring to the ground, a cape, a doctor's bag, a wide hat, and a pale
+          // beaked mask.
+          const u = size * 0.15, X = x => cx + x * u, Y = y => base - y * u;
+          ctx.moveTo(X(-0.55), Y(0)); ctx.bezierCurveTo(X(-0.45), Y(0.9), X(-0.3), Y(1.5), X(-0.3), Y(1.78));
+          ctx.lineTo(X(0.3), Y(1.78)); ctx.bezierCurveTo(X(0.3), Y(1.5), X(0.45), Y(0.9), X(0.55), Y(0)); ctx.closePath();
+          ctx.moveTo(X(0.19), Y(1.98)); ctx.arc(X(0), Y(1.98), u * 0.19, 0, Math.PI * 2);
+          ctx.rect(X(-0.46), Y(2.18), u * 0.92, u * 0.05); ctx.rect(X(-0.22), Y(2.52), u * 0.44, u * 0.36);
           ctx.fillStyle = contrast ? '#000' : 'rgb(25,25,28)'; finish();
-          ctx.beginPath(); ctx.moveTo(cx - u * 0.1, base - u * 2.0); ctx.lineTo(cx + u * 0.1, base - u * 2.0); ctx.lineTo(cx + u * 0.04, base - u * 1.55); ctx.closePath();
+          ctx.beginPath(); ctx.rect(X(0.22), Y(0.75), u * 0.42, u * 0.3);
+          ctx.fillStyle = contrast ? '#000' : 'rgb(70,42,26)'; finish();
+          ctx.beginPath(); ctx.moveTo(X(-0.1), Y(2.02)); ctx.lineTo(X(0.1), Y(2.02)); ctx.lineTo(X(0.05), Y(1.5)); ctx.closePath();
           ctx.fillStyle = contrast ? '#fff' : 'rgb(220,212,190)'; ctx.fill();
           break;
         }
         case 'scp106': {
-          // Half-risen from its stain, leaning on it.
-          const u = size * 0.15;
-          ctx.ellipse(cx, base, size * 0.3, size * 0.05, 0, 0, Math.PI * 2);
-          ctx.fillStyle = contrast ? '#fff' : 'rgba(20,15,10,0.8)'; ctx.fill();
+          // An old man melting into a ragged black slick: stooped, arms hanging long and dripping.
+          const u = size * 0.15, X = x => cx + x * u, Y = y => base - y * u;
+          ctx.moveTo(X(3.2), Y(0));
+          for (let i = 1; i <= 24; i++) { const a = i / 24 * Math.PI * 2, r = 3.2 * (0.75 + 0.25 * Math.sin(i * 2.3) * Math.cos(i * 1.1)); ctx.lineTo(X(Math.cos(a) * r), base - Math.sin(a) * r * u * 0.18); }
+          ctx.closePath();
+          ctx.fillStyle = contrast ? '#fff' : 'rgba(20,15,10,0.85)'; ctx.fill();
           ctx.beginPath();
-          ctx.moveTo(cx - u * 0.3, base); ctx.lineTo(cx - u * 0.22, base - u * 1.25); ctx.lineTo(cx + u * 0.22, base - u * 1.25); ctx.lineTo(cx + u * 0.3, base); ctx.closePath();
-          ctx.moveTo(cx + u * 0.22, base - u * 1.46); ctx.arc(cx, base - u * 1.46, u * 0.22, 0, Math.PI * 2);
-          ctx.moveTo(cx - u * 0.25, base - u * 1.05); ctx.lineTo(cx - u * 1.15, base); ctx.lineTo(cx - u * 0.95, base); ctx.lineTo(cx - u * 0.2, base - u * 0.85); ctx.closePath();
-          ctx.moveTo(cx + u * 0.25, base - u * 1.05); ctx.lineTo(cx + u * 1.15, base); ctx.lineTo(cx + u * 0.95, base); ctx.lineTo(cx + u * 0.2, base - u * 0.85); ctx.closePath();
+          ctx.moveTo(X(-0.9), Y(0)); ctx.bezierCurveTo(X(-0.35), Y(0.15), X(-0.25), Y(0.5), X(-0.22), Y(1.2));
+          ctx.lineTo(X(-0.38), Y(1.15)); ctx.lineTo(X(-0.48), Y(0.42)); ctx.lineTo(X(-0.5), Y(0.02)); ctx.lineTo(X(-0.42), Y(0.02)); ctx.lineTo(X(-0.4), Y(0.42)); ctx.lineTo(X(-0.3), Y(1.0));
+          ctx.lineTo(X(-0.2), Y(1.25)); ctx.lineTo(X(0.2), Y(1.25)); ctx.lineTo(X(0.3), Y(1.0));
+          ctx.lineTo(X(0.4), Y(0.42)); ctx.lineTo(X(0.42), Y(0.02)); ctx.lineTo(X(0.5), Y(0.02)); ctx.lineTo(X(0.48), Y(0.42)); ctx.lineTo(X(0.38), Y(1.15)); ctx.lineTo(X(0.22), Y(1.2));
+          ctx.bezierCurveTo(X(0.25), Y(0.5), X(0.35), Y(0.15), X(0.9), Y(0)); ctx.closePath();
+          ctx.moveTo(X(0.14), Y(1.47)); ctx.ellipse(X(0), Y(1.47), u * 0.14, u * 0.17, 0, 0, Math.PI * 2);
           ctx.fillStyle = contrast ? '#000' : 'rgb(22,18,13)'; finish();
           break;
         }
         case 'scp999': {
-          // A friendly orange blob, waiting.
-          const u = size * 0.15;
-          ctx.ellipse(cx, base, u * 0.95, u * 0.75, 0, Math.PI, Math.PI * 2); ctx.closePath();
-          ctx.moveTo(cx - u * 0.15, base - u * 0.45); ctx.ellipse(cx + u * 0.3, base - u * 0.45, u * 0.45, u * 0.42, 0, Math.PI, Math.PI * 2); ctx.closePath();
+          // A warm, lumpy blob of orange jelly, settled on the snow.
+          const u = size * 0.15, X = x => cx + x * u, Y = y => base - y * u;
+          ctx.moveTo(X(-1.0), Y(0));
+          ctx.bezierCurveTo(X(-1.1), Y(0.5), X(-0.6), Y(0.95), X(-0.05), Y(0.95));
+          ctx.bezierCurveTo(X(0.1), Y(1.35), X(0.75), Y(1.35), X(0.8), Y(0.9));
+          ctx.bezierCurveTo(X(1.15), Y(0.7), X(1.15), Y(0.2), X(0.95), Y(0));
+          ctx.closePath();
           ctx.fillStyle = contrast ? '#000' : `hsl(30, 95%, ${35 + light * 20}%)`; finish();
+          if (!contrast) { ctx.beginPath(); ctx.ellipse(X(0.35), Y(1.05), u * 0.18, u * 0.08, -0.3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,230,180,0.45)'; ctx.fill(); }
           break;
         }
         case 'hushed':

@@ -236,6 +236,81 @@ namespace Unremembered
             }
         }
 
+        // A smooth surface where the distance field d is zero (negative inside), in local coordinates
+        // from min to max, sampled every `cell`. Built with surface nets: one vertex in each grid cell
+        // the surface crosses, and a quad across each grid edge it crosses. place() moves a local point
+        // into the world and turn() a local direction; normals come from the field's slope.
+        public void Field(string mat, Vector3 min, Vector3 max, float cell, Func<Vector3, float> d, Func<Vector3, Vector3> place, Func<Vector3, Vector3> turn)
+        {
+            int nx = Mathf.CeilToInt((max.x - min.x) / cell) + 1, ny = Mathf.CeilToInt((max.y - min.y) / cell) + 1, nz = Mathf.CeilToInt((max.z - min.z) / cell) + 1;
+            if (nx < 2 || ny < 2 || nz < 2) return;
+            int I(int x, int y, int z) => (z * ny + y) * nx + x;
+            int C(int x, int y, int z) => (z * (ny - 1) + y) * (nx - 1) + x;
+            var val = new float[nx * ny * nz];
+            for (int z = 0; z < nz; z++)
+                for (int y = 0; y < ny; y++)
+                    for (int x = 0; x < nx; x++)
+                        val[I(x, y, z)] = d(min + new Vector3(x, y, z) * cell);
+
+            var part = P(mat);
+            var vid = new int[(nx - 1) * (ny - 1) * (nz - 1)];
+            float e = cell * 0.5f;
+            for (int z = 0; z < nz - 1; z++)
+                for (int y = 0; y < ny - 1; y++)
+                    for (int x = 0; x < nx - 1; x++)
+                    {
+                        vid[C(x, y, z)] = -1;
+                        var sum = Vector3.zero; int count = 0;
+                        for (int c = 0; c < 8; c++)
+                            for (int bit = 1; bit < 8; bit <<= 1)
+                            {
+                                if ((c & bit) != 0) continue;
+                                int c2 = c | bit;
+                                float v0 = val[I(x + (c & 1), y + ((c >> 1) & 1), z + ((c >> 2) & 1))];
+                                float v1 = val[I(x + (c2 & 1), y + ((c2 >> 1) & 1), z + ((c2 >> 2) & 1))];
+                                if ((v0 < 0f) == (v1 < 0f)) continue;
+                                float t = v0 / (v0 - v1);
+                                var p0 = new Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1);
+                                var p1 = new Vector3(c2 & 1, (c2 >> 1) & 1, (c2 >> 2) & 1);
+                                sum += Vector3.Lerp(p0, p1, t); count++;
+                            }
+                        if (count == 0) continue;
+                        var local = min + (new Vector3(x, y, z) + sum / count) * cell;
+                        var grad = new Vector3(
+                            d(local + Vector3.right * e) - d(local - Vector3.right * e),
+                            d(local + Vector3.up * e) - d(local - Vector3.up * e),
+                            d(local + Vector3.forward * e) - d(local - Vector3.forward * e));
+                        var n = turn(grad.sqrMagnitude > 1e-12f ? grad.normalized : Vector3.up);
+                        vid[C(x, y, z)] = Vert(mat, place(local), n, n);
+                    }
+
+            // A quad across each crossed edge, wound to face along the normals.
+            void Face(int a, int b, int c, int dd)
+            {
+                if (a < 0 || b < 0 || c < 0 || dd < 0) return;
+                var pa = part.v[a]; var pb = part.v[b]; var pc = part.v[c]; var pd = part.v[dd];
+                var face = Vector3.Cross(pb - pa, pc - pa) + Vector3.Cross(pc - pa, pd - pa);
+                var want = part.n[a] + part.n[b] + part.n[c] + part.n[dd];
+                if (Vector3.Dot(face, want) < 0f) { var s = b; b = dd; dd = s; }
+                Index(mat, a, b, c); Index(mat, a, c, dd);
+            }
+            for (int z = 1; z < nz - 1; z++)
+                for (int y = 1; y < ny - 1; y++)
+                    for (int x = 0; x < nx - 1; x++)
+                        if ((val[I(x, y, z)] < 0f) != (val[I(x + 1, y, z)] < 0f))
+                            Face(vid[C(x, y - 1, z - 1)], vid[C(x, y, z - 1)], vid[C(x, y, z)], vid[C(x, y - 1, z)]);
+            for (int z = 1; z < nz - 1; z++)
+                for (int y = 0; y < ny - 1; y++)
+                    for (int x = 1; x < nx - 1; x++)
+                        if ((val[I(x, y, z)] < 0f) != (val[I(x, y + 1, z)] < 0f))
+                            Face(vid[C(x - 1, y, z - 1)], vid[C(x, y, z - 1)], vid[C(x, y, z)], vid[C(x - 1, y, z)]);
+            for (int z = 0; z < nz - 1; z++)
+                for (int y = 1; y < ny - 1; y++)
+                    for (int x = 1; x < nx - 1; x++)
+                        if ((val[I(x, y, z)] < 0f) != (val[I(x, y, z + 1)] < 0f))
+                            Face(vid[C(x - 1, y - 1, z)], vid[C(x, y - 1, z)], vid[C(x, y, z)], vid[C(x - 1, y, z)]);
+        }
+
         // A flat disc facing up.
         public void Disc(string mat, Vector3 centre, float rx, float rz, int sides)
         {

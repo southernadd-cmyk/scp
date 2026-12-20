@@ -93,6 +93,7 @@ namespace UnityEngine
         public static float DeltaAngle(float a, float b) => 0f;
         public static float Floor(float f) => f;
         public static int FloorToInt(float f) => 0;
+        public static int CeilToInt(float f) => 0;
         public static int RoundToInt(float f) => 0;
         public static float PerlinNoise(float x, float y) => 0f;
     }

@@ -75,6 +75,10 @@ namespace Unremembered
             new Paint("Tar", 0.04f, 0.03f, 0.02f, 0.75f),
             new Paint("Stain", 0.02f, 0.015f, 0.01f, 0.92f),
             new Paint("Jelly", 1f, 0.5f, 0.1f, 0.9f).Glow(0.35f, 0.12f, 0f),
+            new Paint("Eye", 1.6f, 0.9f, 0.2f).Unlit(),
+            new Paint("Glove", 0.1f, 0.09f, 0.08f, 0.5f),
+            new Paint("Leather", 0.22f, 0.13f, 0.08f, 0.4f),
+            new Paint("Sign", 2.2f, 2.2f, 2.1f).Unlit(),
             // High contrast: white shapes, grey ground, black sky.
             new Paint("HCWhite", 1f, 1f, 1f).Unlit(),
             new Paint("HCGround", 0.32f, 0.32f, 0.32f, 0f),
