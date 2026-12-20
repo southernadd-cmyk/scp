@@ -76,9 +76,10 @@ namespace Unremembered
                 return;
             }
 
-            // A low winter sun from the south-east, round to the south-west.
-            float elevation = 5f + 27f * arc, azimuth = Mathf.Lerp(120f, 240f, t);
-            sun.transform.rotation = Quaternion.Euler(elevation, azimuth, 0f);
+            // A low winter sun from the south-east, round to the south-west. The light points away
+            // from the sun, so its direction is the sun's bearing turned half way round.
+            float elevation = 5f + 27f * arc, bearing = Mathf.Lerp(120f, 240f, t);
+            sun.transform.rotation = Quaternion.Euler(elevation, bearing + 180f, 0f);
             sun.color = Color.Lerp(new Color(1f, 0.96f, 0.9f), new Color(1f, 0.66f, 0.42f), warm * 0.85f);
             sun.intensity = Mathf.Lerp(0.5f, 1.35f, light) * (1f - quiet * 0.45f);
             sun.shadows = high ? LightShadows.Soft : LightShadows.None;
@@ -110,7 +111,7 @@ namespace Unremembered
             data.renderPostProcessing = true;
             data.antialiasing = high ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.FastApproximateAntialiasing;
             bloom.intensity.Override(high ? 0.75f : 0.4f);
-            grade.postExposure.Override(0.15f);
+            grade.postExposure.Override(0.4f);
             grade.contrast.Override(14f);
             grade.saturation.Override(-8f - quiet * 70f);
             balance.temperature.Override(Mathf.Lerp(-12f, 18f, warm) * (1f - quiet));

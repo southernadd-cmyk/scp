@@ -11,23 +11,36 @@ namespace Unremembered
         readonly Ground g;
         System.Random r;
 
-        // Where the camera stands in the player's own square: nothing grows within this of the centre.
+        // How far behind the middle of the player's square the camera stands; further at a place.
         public const float CameraBack = 13f;
+        public const float BackAtPlace = 27f;
+        const float Clear = 7f;   // nothing stands within this of the camera
+        Vector3 eye;
+
+        public static bool HasPlace(World w, int x, int y)
+        {
+            if (w.things == null) return false;
+            foreach (var t in w.things)
+                if (t != null && t.x == x && t.y == y && t.kind != "hushed" && !t.kind.StartsWith("scp")) return true;
+            return false;
+        }
+
+        bool NearEye(float x, float z) => new Vector2(x - eye.x, z - eye.z).magnitude < Clear;
 
         public Scenery(MeshKit kit, Ground ground) { k = kit; g = ground; }
 
         float R(float lo, float hi) => lo + (float)r.NextDouble() * (hi - lo);
         Vector3 On(float wx, float wz) => new Vector3(wx, g.Height(wx, wz), wz);
 
-        public void Build(World w)
+        public void Build(World w, Vector3 camera)
         {
+            eye = camera;
             faceYaw = w.facing * 45f;
             for (int my = w.y - w.radius; my <= w.y + w.radius; my++)
                 for (int mx = w.x - w.radius; mx <= w.x + w.radius; mx++)
                 {
                     r = new System.Random(mx * 7919 + my * 104729);
-                    bool own = mx == w.x && my == w.y;
-                    Nature(mx, my, own);
+                    Nature(mx, my);
                 }
             if (w.things == null) return;
             foreach (var t in w.things)
@@ -35,12 +48,18 @@ namespace Unremembered
                 if (t == null || string.IsNullOrEmpty(t.kind)) continue;
                 r = new System.Random(t.x * 31337 + t.y * 7907 + t.kind.Length);
                 var c = Ground.World(t.x, t.y);
+                // An anomaly in another square stands at its near side, so it reads across the gap.
+                if (t.kind.StartsWith("scp") && (t.x != w.x || t.y != w.y))
+                {
+                    var toward = (eye - c); toward.y = 0f;
+                    c += toward.normalized * (Ground.Square * 0.3f);
+                }
                 Thing(t, On(c.x, c.z));
             }
         }
 
         // Trees and rocks, by the kind of square.
-        void Nature(int mx, int my, bool own)
+        void Nature(int mx, int my)
         {
             var c = Ground.World(mx, my);
             float half = Ground.Square * 0.45f;
@@ -50,19 +69,19 @@ namespace Unremembered
                     for (int i = 0, n = r.Next(9, 14); i < n; i++)
                     {
                         float x = c.x + R(-half, half), z = c.z + R(-half, half), h = R(9f, 17f);
-                        if (own && new Vector2(x - c.x, z - c.z).magnitude < CameraBack + 3f) continue;
+                        if (NearEye(x, z)) continue;
                         Pine(On(x, z), h);
                     }
                     break;
                 case 'f':
-                    for (int i = 0, n = r.Next(1, 4); i < n; i++) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(0.6f, 1.6f), own, c);
-                    if (r.NextDouble() < 0.35) Pine(On(c.x + R(-half, half), c.z + R(-half, half)), R(7f, 11f));
+                    for (int i = 0, n = r.Next(1, 4); i < n; i++) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(0.6f, 1.6f));
+                    if (r.NextDouble() < 0.35) { float px = c.x + R(-half, half), pz = c.z + R(-half, half); if (!NearEye(px, pz)) Pine(On(px, pz), R(7f, 11f)); }
                     break;
                 case 'M':
-                    for (int i = 0, n = r.Next(1, 3); i < n; i++) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(1.5f, 3.5f), own, c);
+                    for (int i = 0, n = r.Next(1, 3); i < n; i++) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(1.5f, 3.5f));
                     break;
                 case 'm':
-                    if (r.NextDouble() < 0.3) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(0.4f, 1.1f), own, c);
+                    if (r.NextDouble() < 0.3) Boulder(c.x + R(-half, half), c.z + R(-half, half), R(0.4f, 1.1f));
                     break;
                 case 'p':
                     Fence(mx, my);
@@ -82,9 +101,9 @@ namespace Unremembered
             }
         }
 
-        void Boulder(float x, float z, float s, bool own, Vector3 centre)
+        void Boulder(float x, float z, float s)
         {
-            if (own && new Vector2(x - centre.x, z - centre.z).magnitude < CameraBack + 2f) return;
+            if (NearEye(x, z)) return;
             var at = On(x, z);
             k.Lump("Rock", at + Vector3.up * (s * 0.3f), s * R(0.9f, 1.4f), s * R(0.6f, 0.9f), s * R(0.8f, 1.3f));
         }
@@ -309,7 +328,7 @@ namespace Unremembered
 
         // The anomalies: silhouettes you'd know, never detail or harm. A little larger than life, so
         // they read across a square. Each turns to face the camera.
-        const float A = 1.25f;
+        const float A = 1.5f;
         float faceYaw;
         Vector3 V(float x, float y, float z) => Quaternion.Euler(0f, faceYaw, 0f) * new Vector3(x, y, z) * A;
 

@@ -38,7 +38,7 @@ namespace Unremembered
         {
             // The land.
             new Paint("Snow", 0.9f, 0.92f, 0.95f, 0.32f),
-            new Paint("Rock", 0.34f, 0.35f, 0.37f, 0.12f),
+            new Paint("Rock", 0.46f, 0.47f, 0.49f, 0.12f),
             new Paint("Ice", 0.66f, 0.77f, 0.86f, 0.88f),
             new Paint("Needles", 0.09f, 0.17f, 0.13f, 0.08f),
             new Paint("Bark", 0.22f, 0.16f, 0.12f, 0.08f),
@@ -49,9 +49,10 @@ namespace Unremembered
             new Paint("Roof", 0.16f, 0.16f, 0.18f, 0.3f),
             new Paint("Metal", 0.3f, 0.31f, 0.33f, 0.45f, 0.6f),
             new Paint("Glass", 0.04f, 0.05f, 0.06f, 0.9f),
-            new Paint("Window", 0.1f, 0.08f, 0.05f, 0.5f).Glow(2.6f, 1.75f, 0.85f),
-            new Paint("Lamp", 0.2f, 0.02f, 0.02f, 0.5f).Glow(4f, 0.25f, 0.15f),
-            new Paint("Flood", 0.3f, 0.3f, 0.3f, 0.5f).Glow(3f, 2.9f, 2.6f),
+            // Lights are unlit, with colours above 1 so they bloom.
+            new Paint("Window", 2.6f, 1.75f, 0.85f).Unlit(),
+            new Paint("Lamp", 4f, 0.25f, 0.15f).Unlit(),
+            new Paint("Flood", 3f, 2.9f, 2.6f).Unlit(),
             // The Hushed.
             new Paint("Hushed", 0.46f, 0.48f, 0.5f, 0.1f),
             // The anomalies.

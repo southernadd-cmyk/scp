@@ -23,10 +23,12 @@ namespace Unremembered
 
         public static Vector3 Ahead(float yaw) => new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 
-        public void Go(int mx, int my, int facing, bool animate)
+        // Where the camera stands: `back` metres behind the middle of the square, facing on.
+        public static Vector3 Spot(int mx, int my, int facing, float back) => Ground.World(mx, my) - Ahead(facing * 45f) * back;
+
+        public void Go(Vector3 spot, int facing, bool animate)
         {
             float yaw = facing * 45f;
-            var spot = Ground.World(mx, my) - Ahead(yaw) * Scenery.CameraBack;
             var now = cam.transform.position;
             float nowYaw = cam.transform.eulerAngles.y;
             bool step = placed && new Vector2(now.x - spot.x, now.z - spot.z).magnitude < Ground.Square * 1.6f

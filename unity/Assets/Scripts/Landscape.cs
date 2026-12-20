@@ -7,7 +7,7 @@ namespace Unremembered
 {
     public class Landscape : MonoBehaviour
     {
-        const float HorizontalFov = 92f;   // degrees across the screen, whatever its shape
+        const float HorizontalFov = 72f;   // degrees across the screen, whatever its shape
 
         Camera cam;
         Look look;
@@ -58,11 +58,14 @@ namespace Unremembered
             bool high = v.quality != "standard";
             look.Apply(v.hour, v.quiet, v.contrast, high);
             ground.Set(v.world);
+            // At a place, stand well back so it can be seen whole.
+            float back = Scenery.HasPlace(v.world, v.world.x, v.world.y) ? Scenery.BackAtPlace : Scenery.CameraBack;
+            var eye = Rig.Spot(v.world.x, v.world.y, v.world.facing, back);
             kit.Begin();
             ground.Build(kit);
-            scenery.Build(v.world);
+            scenery.Build(v.world, eye);
             kit.Apply();
-            rig.Go(v.world.x, v.world.y, v.world.facing, v.motion && !v.contrast);
+            rig.Go(eye, v.world.facing, v.motion && !v.contrast);
         }
     }
 }
