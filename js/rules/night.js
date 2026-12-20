@@ -85,15 +85,22 @@
     const mountain = map.terrain(x, y) === 'mountain';
     const fighters = s.commanders.filter(c => c.x === x && c.y === y && W.active(c) && !c.hidden && !W.info(c.id).immune);
     const free = [], foe = [];
-    const fWalls = g && g.holder === 'coalition' ? walls : 0;
+    // Harker (fortifier): at a place he's in, your side has twice the walls (16 at least).
+    const fortified = !!place && fighters.some(c => W.hasJob(c, 'fortifier'));
+    const fWalls = fortified ? Math.max(16, walls * 2) : g && g.holder === 'coalition' ? walls : 0;
     // Pressing the attack hits harder (atk) but leaves the troops open (chance is also their guard).
-    const press = c => c.stance === 'press';
+    // Fenwick (assault) always hits as if pressing, and is never left open by it.
+    const press = c => c.stance === 'press' || W.hasJob(c, 'assault');
+    const open = c => c.stance === 'press' && !W.hasJob(c, 'assault');
     const unit = (c, troop, chance) => ({ who: c, troop, get n() { return c[troop]; }, set n(v) { c[troop] = v; },
-      atk: Math.min(250, chance + (press(c) ? 40 : 0)), chance: Math.max(8, chance - (press(c) ? 24 : 0)) });
+      atk: Math.min(250, chance + (press(c) ? 40 : 0)), chance: Math.max(8, chance - (open(c) ? 24 : 0)) });
     for (const c of fighters) {
-      if (c.agents > 0) free.push(unit(c, 'agents', Math.min(250, (c.troopStamina + fWalls + (mountain ? 32 : 64)) / 2 + 24)));
-      if (c.security > 0) free.push(unit(c, 'security', Math.min(250, (c.troopStamina + fWalls * 2) / 2 + 24)));
+      // Baptiste (holdfast): his troops have walls of their own.
+      const cWalls = Math.max(fWalls, W.hasJob(c, 'holdfast') ? 16 : 0);
+      if (c.agents > 0) free.push(unit(c, 'agents', Math.min(250, (c.troopStamina + cWalls + (mountain ? 32 : 64)) / 2 + 24)));
+      if (c.security > 0) free.push(unit(c, 'security', Math.min(250, (c.troopStamina + cWalls * 2) / 2 + 24)));
     }
+    // And a quarter of the hits on your side there do nothing.
     if (g && g.holder === 'coalition' && g.people > 0) free.push({ garrison: g, get n() { return g.people; }, set n(v) { g.people = v; }, chance: 64 + fWalls });
     const hWalls = g && g.holder === 'hushed' ? walls : 0;
     const hushed = W.hushedOn(s, x, y);
@@ -104,7 +111,7 @@
 
     const before = { free: free.reduce((a, b) => a + b.n, 0), foe: foe.reduce((a, b) => a + b.n, 0) };
     const alive = side => side.filter(a => a.n > 0);
-    const hit = (target) => { target.n = Math.max(0, target.n - 5); };
+    const hit = (target) => { if (fortified && free.includes(target) && r() < 0.25) return; target.n = Math.max(0, target.n - 5); };
     // The commanders go first: a few personal turns each, by skill.
     for (const c of fighters) {
       for (let i = 0; i < W.info(c.id).skill + (press(c) ? 2 : 0); i++) {
@@ -125,7 +132,11 @@
     const after = { free: alive(free).reduce((a, b) => a + b.n, 0), foe: alive(foe).reduce((a, b) => a + b.n, 0) };
     const scattered = before.foe - after.foe;
     s.scattered += scattered;
-    for (const c of fighters) { const more = press(c) ? 15 : 0; c.stamina = Math.max(0, c.stamina - 20 - more); c.troopStamina = Math.max(0, c.troopStamina - 24 - more); }
+    for (const c of fighters) {
+      const more = open(c) ? 15 : 0;
+      c.stamina = Math.max(0, c.stamina - 20 - more);
+      if (!W.hasJob(c, 'hardy')) c.troopStamina = Math.max(0, c.troopStamina - 24 - more);
+    }
     const ev = { kind: 'battle', x, y, place: place ? place.id : null, who: fighters.map(c => c.id), lost: before.free - after.free, scattered, result: 'continues' };
     if (after.foe === 0) {
       ev.result = 'won';
@@ -228,6 +239,10 @@
     for (const c of s.commanders) if (W.active(c) && !c.hidden && !W.info(c.id).immune && W.enemyAt(s, c.x, c.y)) squares.add(c.x + ',' + c.y);
     for (const sq of squares) { const [x, y] = sq.split(',').map(Number); battle(s, map, x, y, r, report); }
     for (const c of s.commanders) delete c.stance;
+    // Lisle (medic): everyone on her square wakes rested, after the night's fighting.
+    for (const m of s.commanders) if (W.hasJob(m, 'medic') && W.active(m)) {
+      for (const c of W.commandersOn(s, m.x, m.y)) { c.stamina = W.MAX_STAMINA; c.troopStamina = W.MAX_STAMINA; }
+    }
     report.push(...A.dawn(s));
     s.day++;
     const end = checkEnd(s);

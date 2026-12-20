@@ -154,9 +154,12 @@
       } else {
         for (let i = 0; i < 6 && !(pale.x === t.x && pale.y === t.y); i++) Object.assign(pale, step(pale, t));
         if (pale.x === t.x && pale.y === t.y) {
-          if (t.kit === 'hood') {
-            t.kit = null; pale.contained = true; pale.x = pale.home.x; pale.y = pale.home.y; pale.hunting = null;
-            say('It reached ' + short(t.id) + ' in the dark. They got the opaque hood over its head, and it went quiet. SCP-096 is contained.');
+          // A hood, or Abara (hunter) on the square, stops it. Abara keeps her own hood-free way.
+          const hunter = W.commandersOn(s, t.x, t.y).find(o => W.hasJob(o, 'hunter'));
+          if (t.kit === 'hood' || hunter) {
+            if (!hunter) t.kit = null;
+            pale.contained = true; pale.x = pale.home.x; pale.y = pale.home.y; pale.hunting = null;
+            say('It reached ' + short(t.id) + ' in the dark. ' + (hunter ? short(hunter.id) + ' was waiting for it, and got a sack over its head before it could scream.' : 'They got the opaque hood over its head, and it went quiet.') + ' SCP-096 is contained.');
           } else {
             const troops = t.agents + t.security > 0;
             t.agents = 0; t.security = 0;
@@ -279,8 +282,9 @@
   // ── Warnings in the view ────────────────────────────────
   function warnings(s, map, c) {
     const out = [];
+    const far = W.hasJob(c, 'researcher') ? 2 : 1;   // Quill (researcher) is warned twice as far off
     const z = s.scp.s173;
-    if (!z.contained && M.steps(c, z) <= 5) {
+    if (!z.contained && M.steps(c, z) <= 5 * far) {
       const d = M.steps(c, z), dir = sector(c, z);
       if (dir === c.facing) out.push('The sculpture is ' + squares(d) + ' ahead. It can\'t move while you watch it.');
       else out.push('The sculpture is ' + squares(d) + ' to the ' + DIR_WORDS[dir] + '. ' + (near173(s, z).some(o => watching(o, z)) ? 'Someone is watching it.' : 'Nobody is watching it.'));
@@ -288,19 +292,19 @@
     const pale = s.scp.s096;
     if (!pale.contained) {
       if (pale.hunting === c.id) out.push('Something pale is coming for ' + short(c.id) + '. Reach a site.');
-      else if (!pale.hunting && M.steps(c, pale) <= 6) {
+      else if (!pale.hunting && M.steps(c, pale) <= 6 * far) {
         const dir = sector(c, pale), diff = Math.min((dir - c.facing + 8) % 8, (c.facing - dir + 8) % 8);
         if (diff <= 2) out.push('Something pale sits to the ' + DIR_WORDS[dir] + '. Don\'t look ' + DIR_WORDS[dir] + '.');
       }
     }
     const lizard = s.scp.s682;
-    if (lizard.away === 0 && M.steps(c, lizard) <= 3) {
+    if (lizard.away === 0 && M.steps(c, lizard) <= 3 * far) {
       const d = M.steps(c, lizard), dir = sector(c, lizard);
       out.push('SCP-682 is on the ice, ' + squares(d) + (dir === c.facing ? ' ahead' : ' to the ' + DIR_WORDS[dir]) + '.');
     }
     if (c.item === 'clapper') {
       const old = s.scp.s106, d = M.steps(c, old);
-      if (d <= 6) out.push('A dark stain spreads across the snow, ' + squares(d) + ' to the ' + DIR_WORDS[sector(c, old)] + '. Something is following the Clapper.');
+      if (d <= 6 * far) out.push('A dark stain spreads across the snow, ' + squares(d) + ' to the ' + DIR_WORDS[sector(c, old)] + '. Something is following the Clapper.');
       const pid = placeId(c.x, c.y);
       if (pid && DEEP.includes(pid)) out.push('The deep cells here will hide the Clapper tonight.');
       else {
@@ -310,7 +314,7 @@
     }
     const doc = s.scp.s049, dd = M.steps(c, doc);
     if (dd === 0) out.push('The physician is here.');
-    else if (dd <= 2) {
+    else if (dd <= 2 * far) {
       const risk = !W.info(c.id).immune && W.resolveStep(s, c) <= threshold(s) + 1;
       out.push('The physician is ' + squares(dd) + ' to the ' + DIR_WORDS[sector(c, doc)] + '.' + (risk ? ' Your resolve is low; it will notice.' : ''));
     }
@@ -323,12 +327,12 @@
   // ── Actions ────────────────────────────────────────────
   function canRecontain(s, c) {
     const z = s.scp.s173, a = W.ahead(c);
-    return !z.contained && a.x === z.x && a.y === z.y && c.time > 0 && !c.hidden && (c.security > 0 || c.kit === 'crate');
+    return !z.contained && a.x === z.x && a.y === z.y && c.time > 0 && !c.hidden && (c.security > 0 || c.kit === 'crate' || W.hasJob(c, 'containment'));
   }
   function recontain(s, c) {
     if (!canRecontain(s, c)) return null;
     const z = s.scp.s173;
-    if (c.security <= 0) c.kit = null;
+    if (c.security <= 0 && !W.hasJob(c, 'containment')) c.kit = null;
     c.time = 0;
     if (s.mode === 'drill') {
       const pen = W.placeById('pen'); z.contained = true; z.x = pen.x; z.y = pen.y;
@@ -347,9 +351,10 @@
     if (!s.files.includes('f9')) s.files.push('f9');
     return 'f9';
   }
-  function speak049(s, choice) {
-    const d = s.scp.s049;
-    const add = n => { d.regard = Math.max(0, Math.min(100, d.regard + n)); };
+  // c: who is speaking. The physician listens to Quill (researcher): gains are doubled, the loss halved.
+  function speak049(s, choice, c = null) {
+    const d = s.scp.s049, heard = W.hasJob(c, 'researcher');
+    const add = n => { d.regard = Math.max(0, Math.min(100, d.regard + (heard ? (n > 0 ? n * 2 : Math.round(n / 2)) : n))); };
     if (choice === 'north') { d.target = 'north'; add(5); return 'The physician inclines its head. "North, then, where the pestilence is worst."'; }
     if (choice === 'south') { d.target = 'south'; add(10); return 'The physician inclines its head. "I will see to the sick nearest your home first."'; }
     if (choice === 'leave') {

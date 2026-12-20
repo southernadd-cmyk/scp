@@ -150,7 +150,8 @@
   function rosterLine(s, map, c) {
     const i = W.info(c.id);
     const away = c.away > 0 ? ' Recovering at Lanternhold.' : '';
-    return i.name + ', ' + whereIs(map, c.x, c.y) + '. ' + (c.time > 0 ? hours(c.time) + ' left.' : 'Day done.') + away;
+    const job = W.JOBS[i.job];
+    return i.name + ', ' + whereIs(map, c.x, c.y) + '. ' + (c.time > 0 ? hours(c.time) + ' left.' : 'Day done.') + away + (job ? ' Job: ' + job[0] + '. ' + job[1] : '');
   }
 
   const BLOCK_WORDS = {
@@ -170,7 +171,7 @@
 
   function findWords(s, res, c) {
     switch (res.kind) {
-      case 'file': return 'Found an archive file: ' + F.title(res.file) + '. It\'s in Files, under Pause.' + (F.NOTES[res.file] ? ' ' + F.NOTES[res.file] : '');
+      case 'file': return 'Found an archive file: ' + F.title(res.file) + '. It\'s in Files, under Pause.' + (F.NOTES[res.file] ? ' ' + F.NOTES[res.file] : '') + (res.investigated ? ' ' + W.info(c.id).short + ' reads it on the spot and works out where the Hushed are: every group shows on the map today.' : '');
       case 'vehicle': return 'Found a working vehicle. ' + W.info(c.id).short + ' can move faster now.';
       case 'vehicle-unused': return 'There is a vehicle here, but no use for it.';
       case 'supplies': return 'Found a supply cache. Everyone eats and rests a little.';
@@ -181,6 +182,12 @@
       case 'lost': return 'The hours slip away here. The day is over.';
       case 'rumour': return 'A note pinned to a door: ' + W.info(res.who.id).name + ' was last seen near ' + W.placeById(W.info(res.who.id).home).name + '.';
       case 'hidden': return 'You can\'t search while hiding.';
+      case 'tip': {
+        const WHAT = { file: 'an archive file', vehicle: 'a vehicle', kit: 'a containment kit', supplies: 'a supply cache', scp500: 'something that heals', spare: 'something strange' };
+        const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+        const dir = dirs[((Math.round(Math.atan2(res.x - c.x, c.y - res.y) / (Math.PI / 4)) % 8) + 8) % 8];
+        return 'Nothing here. But ' + W.info(c.id).short + ' knows the valley: there should be ' + WHAT[res.what] + ' ' + res.d + (res.d === 1 ? ' square ' : ' squares ') + dir + (W.placeAt(res.x, res.y) ? ', at ' + W.placeAt(res.x, res.y).name : '') + '.';
+      }
       default: return 'Nothing to find here.';
     }
   }

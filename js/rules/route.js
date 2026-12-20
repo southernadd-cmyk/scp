@@ -21,7 +21,8 @@
   function seenHushed(s) {
     if (s.intel >= s.day) return s.hushed.filter(h => h.people > 0);   // a file showed them all
     const eyes = s.commanders.filter(c => c.recruited && !c.lost && c.away === 0);
-    return s.hushed.filter(h => h.people > 0 && eyes.some(c => M.steps(c, h) <= SIGHT));
+    // Tate (scout) sees two squares further.
+    return s.hushed.filter(h => h.people > 0 && eyes.some(c => M.steps(c, h) <= SIGHT + (W.hasJob(c, 'scout') ? 2 : 0)));
   }
 
   // Up to four targets for the commander c, most useful first.

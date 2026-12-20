@@ -376,3 +376,32 @@ The no-fail combination ("Slow", "Brought home", "Lanternhold can fall: No") is 
 4. **Unity:** a project with the procedural landscape renderer, the bridge and the WebGL build, built on GitHub (see `unity/README.md`).
 5. **The story content:** commanders, archive files, endings and the attribution page.
 6. **Hub listing:** the manifest and the Benny's catalogue entry, with the flags left false until a physical switch test.
+
+## Commanders' jobs
+
+Every commander has one job only they do (`JOBS` and each commander's `job` in `js/rules/world.js`; `W.hasJob(c, job)` is the check). The job shows in their help line under Commanders, when they are recruited, and on the "Commanders' jobs" pages of How to Play.
+
+| Commander | Job | Where the rule lives |
+|---|---|---|
+| Mara | Command | `controllable` |
+| Ren | The bell | `immune` |
+| Fenwick | Assault: always hits as if pressing, with no extra losses or tiredness | `night.battle` (`press`, `open`) |
+| Tate | Scout: sees the Hushed 2 squares further | `route.seenHushed` |
+| Baptiste | Holdfast: his troops have walls (16) anywhere | `night.battle` |
+| Harker | Fortifier: at a place, double walls (16 at least) and a quarter of hits on your side miss | `night.battle` |
+| Lisle | Medic: her square wakes fully rested, after the night's battles | `night.night` |
+| Fenn | Hardy: her troops' stamina never falls | `spend`, `night.battle` |
+| Price | Shepherd: raises 50 once at each village or chapel (`s.villagers`) | `villageHere`, `raise` |
+| Marsh | Local: an empty search tells her the nearest find | `search` → `tip` |
+| Varga | Coalition: raises 200 at a time | `raiseSize` |
+| Vos | Pathfinder: forest and fells cost no extra | `moveCost` |
+| Rowe | Mechanic: rigs a sled for someone on her square, for half her day | `rigFor`, `rig` |
+| Kells | Sled: brings a vehicle | `terms` (gift) |
+| Okafor | Second in command: without Mara, commanders within 6 squares of her take orders | `controllable` |
+| Dace | Containment: recontains SCP-173 with no troops or crate | `anomalies.canRecontain` |
+| Quill | Researcher: anomaly warnings at double range; the physician's regard moves in his favour | `anomalies.warnings`, `speak049` |
+| Abara | Hunter: SCP-096 is contained if it reaches anyone on her square | `anomalies.night` |
+| Imrie | Investigator: a file he finds shows all the Hushed that day (`s.intel`) | `search` |
+| Moth | Smuggler: hides with her people, and moves while hidden | `canHide`, `moveBlock` |
+
+Marsh's first proposed job ("the valley trusts her") already held, since she is of the valley, so she got the finds tip instead. Balance: over 40 passive 40-night campaigns, jobs on or off end within about 2% in troops and garrisons. In a single defence against 250 Hushed, Harker's place wins about 50% (7.5% without him; pressing the attack wins about 86%).

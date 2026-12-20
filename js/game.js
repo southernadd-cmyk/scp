@@ -477,7 +477,8 @@
     canvas.width = Math.max(320, Math.round(stage.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
     canvas.height = Math.max(160, Math.round(stage.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
     MapView.draw(canvas, { s: campaign, map: mapFor(), current: c, hushed: R.Rt.seenHushed(campaign), targets: Array.isArray(targets) ? targets : [],
-      hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f', targetKey });
+      hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f', targetKey,
+      names: id => R.W.info(id).short });
   }
   function dayLine(c = me()) {
     return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + (inDrill() ? '' : ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.');
@@ -571,7 +572,13 @@
       const deal = W.terms(campaign, c, t);
       choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => deal ? showTerms(t, deal) : recruitNow(t) });
     }
-    if (W.canRaise(campaign, c)) choices.push({ id: 'raise', label: 'Raise troops', speak: 'Raise 100 security from the garrison', act: () => { const r = W.raise(campaign, c); drillNote('raise'); done('100 security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise'); } });
+    if (W.canRaise(campaign, c)) {
+      const village = W.villageHere(campaign, c);
+      choices.push({ id: 'raise', label: village ? 'Raise villagers' : 'Raise troops', speak: village ? 'Raise 50 villagers here' : 'Raise ' + W.raiseSize(c) + ' security from the garrison', act: () => {
+        const r = W.raise(campaign, c); drillNote('raise');
+        done(r.villagers ? '50 people of ' + r.place.name + ' follow ' + W.info(c.id).short + '.' : r.n + ' security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise');
+      } });
+    }
     if (W.canGuard(campaign, c)) choices.push({ id: 'guard', label: 'Post guard', speak: 'Leave 100 security on guard here', act: () => { const r = W.guard(campaign, c); drillNote('guard'); done('100 security stay on guard at ' + r.place.name + '.', 'guard'); } });
     if (!W.attackBlock(campaign, m, c)) choices.push({ id: 'attack', label: 'Attack', speak: 'Attack the Hushed ahead. The battle is fought tonight.', act: () => {
       const lizard = W.scpAt(campaign, W.ahead(c).x, W.ahead(c).y) === 'scp682';
@@ -585,8 +592,9 @@
     if (A.metPhysician(campaign, c)) choices.push({ id: 'physician', label: 'Speak with the physician', act: () => showPhysician() });
     if (A.can999(campaign, c)) choices.push({ id: 'take999', label: 'Take SCP-999 along', act: () => { A.take999(campaign, c); done('SCP-999 bounds over to ' + W.info(c.id).short + ', delighted. It will keep their spirits up.', 'back'); } });
     for (const o of A.pass999To(campaign, c)) choices.push({ id: 'pass-' + o.id, label: 'Pass SCP-999 to ' + W.info(o.id).short, act: () => { A.pass999(campaign, c, o.id); done('SCP-999 goes happily to ' + W.info(o.id).short + '.', 'back'); } });
+    for (const o of W.rigFor(campaign, c)) choices.push({ id: 'rig-' + o.id, label: 'Rig a sled for ' + W.info(o.id).short, speak: 'Rig a sled for ' + W.info(o.id).short + '. It takes half of ' + W.info(c.id).short + '\'s day.', act: () => { W.rig(campaign, c, o.id); done(W.info(c.id).short + ' rigs a sled from scrap. ' + W.info(o.id).short + ' can move faster now.', 'back'); } });
     if (A.doorHere(c) && !c.hidden) choices.push({ id: 'store', label: 'Enter the store', speak: 'Enter the endless store. One hour to any other door.', act: () => showStore() });
-    if (W.canHide(c)) choices.push({ id: 'hide', label: 'Hide', act: () => { W.hide(c, true); done(W.info(c.id).short + ' is hidden. The Hushed will pass by.', 'unhide'); } });
+    if (W.canHide(c)) choices.push({ id: 'hide', label: 'Hide', act: () => { W.hide(c, true); done(W.info(c.id).short + ' is hidden' + (c.agents + c.security > 0 ? ', with ' + (c.agents + c.security) + ' people' : '') + '. The Hushed will pass by.' + (W.hasJob(c, 'smuggler') ? ' She can still move.' : ''), 'unhide'); } });
     if (c.hidden) choices.push({ id: 'unhide', label: 'Come out of hiding', act: () => { W.hide(c, false); done('Out of hiding.', 'hide'); } });
     choices.push({ id: 'back', label: 'Back', act: () => showView('actions') });
     show({
@@ -604,7 +612,8 @@
       const text = W.info(t.id).name + ' joins you, with ' + R.D.people(t.agents + t.security) + ' people.'
         + ({ day: ' ' + W.info(c.id).short + '\'s day is over.', guard: ' 100 of ' + W.info(c.id).short + '\'s people stay on guard at Wythe.',
           leave: ' 100 of her security stay at Harrow Dam.', gift: res.terms && res.terms.to ? ' ' + W.info(c.id).short + ' takes their sledge.' : '' }[res.terms ? res.terms.kind : ''] || '');
-      showActions('back', text, true);
+      const job = W.JOBS[W.info(t.id).job];
+      showActions('back', text + (job ? ' Their job: ' + job[0] + '. ' + job[1] : ''), true);
     }
   }
   // A recruit with terms: agree, or not now. If they won't come yet, say why.
@@ -659,7 +668,9 @@
       seen.length ? 'Your commanders can see ' + seen.length + (seen.length === 1 ? ' group' : ' groups') + ' of the Hushed.' : 'None of your commanders can see the Hushed.',
       ...ts.map(t => t.desc)].join(' ');
     show({
-      title: 'Map', view: true, map: ts, paragraphs: [words], say: 'Map. ' + words, status: dayLine(c),
+      // The words are in the key (targets with distance and direction), spoken, and on Hear it again;
+      // on screen they'd take the map's room, so only screen readers get them as text.
+      title: 'Map', view: true, map: ts, paragraphs: [{ text: words, className: 'sr-only' }], say: 'Map. ' + words, status: dayLine(c),
       choices: [
         ...(c.time > 0 && !c.hidden ? [{ id: 'course', label: 'Chart course', act: () => { drillNote('map'); showCourse(); } }] : []),
         { id: 'again', label: 'Hear it again', act: () => speech.speak(words) },
@@ -676,7 +687,8 @@
     const size = 5, pages = Math.max(1, Math.ceil(list.length / size)), p = Math.min(page, pages - 1);
     const choices = list.slice(p * size, p * size + size).map(o => {
       const ok = R.W.controllable(campaign, o);
-      return { id: 'c-' + o.id, label: R.W.info(o.id).short + (o.time > 0 ? '' : ' (day done)'), speak: R.D.rosterLine(campaign, m, o) + (ok ? '' : ' Without Mara, they can\'t be given orders.'), act: () => {
+      const job = R.W.JOBS[R.W.info(o.id).job];
+      return { id: 'c-' + o.id, help: job ? job[0] + ': ' + job[1] : '', label: R.W.info(o.id).short + (o.time > 0 ? '' : ' (day done)'), speak: R.D.rosterLine(campaign, m, o) + (ok ? '' : ' Without Mara, they can\'t be given orders.'), act: () => {
         if (!ok) { status(R.W.info(o.id).short + ' can\'t be given orders without Mara.'); return; }
         campaign.current = o.id; saveCampaign(); showView();
       } };
@@ -698,10 +710,10 @@
     show({
       title: 'The physician', view: true, paragraphs: [q], say: q, status: dayLine(c),
       choices: [
-        { id: 'north', label: 'Point it north', speak: 'Point it north, to the strongest Quiet', act: () => reply(A.speak049(campaign, 'north')) },
-        { id: 'south', label: 'Point it at the Hushed near Lanternhold', act: () => reply(A.speak049(campaign, 'south')) },
-        { id: 'leave', label: 'Ask it to leave the valley alone', act: () => reply(A.speak049(campaign, 'leave')) },
-        { id: 'walk', label: 'Walk on', act: () => reply(A.speak049(campaign, 'walk')) },
+        { id: 'north', label: 'Point it north', speak: 'Point it north, to the strongest Quiet', act: () => reply(A.speak049(campaign, 'north', me())) },
+        { id: 'south', label: 'Point it at the Hushed near Lanternhold', act: () => reply(A.speak049(campaign, 'south', me())) },
+        { id: 'leave', label: 'Ask it to leave the valley alone', act: () => reply(A.speak049(campaign, 'leave', me())) },
+        { id: 'walk', label: 'Walk on', act: () => reply(A.speak049(campaign, 'walk', me())) },
       ],
     });
   }
@@ -950,15 +962,25 @@
   }
 
   // ── How to Play ───────────────────────────────────────────
+  // How to Play: the written pages, then the commanders' jobs, seven to a page.
+  function howToPages() {
+    const lines = R.W.COMMANDERS.filter(c => c.job).map(c => c.short[0].toUpperCase() + c.short.slice(1) + ', ' + R.W.JOBS[c.job][0].toLowerCase() + ': ' + R.W.JOBS[c.job][1]);
+    const out = [...GameText.HOW_TO], jobs = [];
+    const at = out.findIndex(p => p[0] === 'Battles') + 1 || out.length;   // after Battles
+    for (let i = 0; i < lines.length; i += 4) jobs.push(['Commanders\' jobs, ' + (i / 4 + 1) + ' of ' + Math.ceil(lines.length / 4), lines.slice(i, i + 4)]);
+    out.splice(at, 0, ...jobs);
+    return out;
+  }
   function showHowTo(page, back, turned = false) {
-    const [title, paras] = GameText.HOW_TO[page];
-    const pages = GameText.HOW_TO.length, next = (page + 1) % pages;
+    const HOW = howToPages();
+    const [title, paras] = HOW[page];
+    const pages = HOW.length, next = (page + 1) % pages;
     const read = title + '. ' + paras.join(' ');
     show({
       title: 'How to Play: ' + title, paragraphs: paras, keepId: turned ? 'next' : null, say: read,
       status: 'Page ' + (page + 1) + ' of ' + pages,
       choices: [
-        { id: 'next', label: 'Next page: ' + GameText.HOW_TO[next][0], act: () => showHowTo(next, back, true) },
+        { id: 'next', label: 'Next page: ' + HOW[next][0], act: () => showHowTo(next, back, true) },
         { id: 'read', label: 'Read this page', act: () => speech.speak(read) },
         { id: 'back', label: 'Back', act: back },
       ],
