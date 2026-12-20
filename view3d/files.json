@@ -1,1 +1,6 @@
-[]
+[
+  "unremembered.data.unityweb",
+  "unremembered.framework.js.unityweb",
+  "unremembered.loader.js",
+  "unremembered.wasm.unityweb"
+]
