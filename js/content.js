@@ -64,7 +64,31 @@
     ] },
   ];
 
-  // The briefing file, straight after the prologue and from Objectives at any time.
+  // The opening of a new game: three pages, then a one-page briefing, then play. The full story
+  // (PROLOGUE) and briefing (BRIEFING) are in Objectives, under Briefing and story.
+  const OPENING = [
+    { title: 'The longest night', panel: 'dusk', alt: 'Lanternhold at dusk in the snow, one window lit.', text: [
+      'Dusk on the winter solstice, in a sealed valley the Foundation calls the Reach. You command Lanternhold, at its southern end.',
+      'Tonight the Undercroft, sixty kilometres north, stopped answering.',
+    ] },
+    { title: 'The bell', panel: 'quiet', alt: 'Grey fog pouring south down a valley between mountains.', text: [
+      'Beneath the Undercroft, someone rang a bell with no clapper. It makes no sound. It takes away what people are sure of.',
+      'This Quiet spreads south. The people it takes become the Hushed, and they walk south by night, place by place.',
+    ] },
+    { title: 'The Clapper', panel: 'clapper', alt: 'An open box on a table under a lamp. Inside lies a long bronze clapper.', text: [
+      'Lanternhold keeps the bell\'s missing clapper. Fitted back, the bell would ring true and the Quiet would lift. And the bell can\'t touch Ren Ashdown, who can\'t forget.',
+      'You are Director Mara Hale. Get Ren to the bell. Bring them home.',
+    ] },
+  ];
+  function ORDERS(mode) {
+    return { title: 'Your orders', panel: 'route', alt: 'A map of the valley, with a route from Lanternhold in the south to the Undercroft in the north.', text: [
+      'Win one of two ways: Ren carries the Clapper to the bell, or your coalition takes the Undercroft. '
+        + (mode === 'story' ? 'In the story campaign you can\'t lose.' : 'You lose if Lanternhold falls, or if Mara and Ren are both lost.'),
+      'Turn and Move ahead to walk, or Chart course in Actions to march several squares at once. Choose Night when you\'re done. Hints will guide your first day.',
+    ] };
+  }
+
+  // The full briefing file, from Objectives at any time.
   function BRIEFING(mode) {
     return [
       { title: 'Who you are', panel: 'command', alt: 'Mara at the map table.', text: [
@@ -88,5 +112,5 @@
     ];
   }
 
-  return { HOW_TO, PROLOGUE, BRIEFING };
+  return { HOW_TO, PROLOGUE, OPENING, ORDERS, BRIEFING };
 });

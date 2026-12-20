@@ -170,7 +170,7 @@
 
   function findWords(s, res, c) {
     switch (res.kind) {
-      case 'file': return 'Found an archive file: ' + F.title(res.file) + '. It\'s in Files, under Pause.';
+      case 'file': return 'Found an archive file: ' + F.title(res.file) + '. It\'s in Files, under Pause.' + (F.NOTES[res.file] ? ' ' + F.NOTES[res.file] : '');
       case 'vehicle': return 'Found a working vehicle. ' + W.info(c.id).short + ' can move faster now.';
       case 'vehicle-unused': return 'There is a vehicle here, but no use for it.';
       case 'supplies': return 'Found a supply cache. Everyone eats and rests a little.';
@@ -207,6 +207,8 @@
         pages.push(t.trim());
       } else if (e.kind === 'back') pages.push(e.taken ? W.info(e.id).short + ' has come back from wherever the old man took them. They are ' + whereIs(map, e.x, e.y) + ', exhausted.' : W.info(e.id).short + ' has recovered and is ready at Lanternhold.');
       else if (e.kind === 'scp') pages.push(e.text);
+      else if (e.kind === 'withdrew') pages.push(W.info(e.id).short + ' pulled back at nightfall, ' + whereIs(map, e.x, e.y) + '.');
+      else if (e.kind === 'stuck') pages.push(W.info(e.id).short + ' tried to pull back, but there was nowhere to go.');
       else if (e.kind === 'quiet') pages.push('The night passed without a fight. The Hushed are moving.');
       else if (e.kind === 'end') pages.push(e.result === 'won' ? 'It is over.' : 'The Reach is lost.');
     }
@@ -236,5 +238,85 @@
     return pages;
   }
 
-  return { viewFeatures, worldView, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
+  // A recruit's terms, in words: what they ask, or why they won't come yet.
+  function termsWords(c, t, deal) {
+    const me = W.info(c.id).short, them = W.info(t.id).name, they = W.info(t.id).short;
+    switch (deal.kind) {
+      case 'guard': return deal.ok ? them + ' will come, but he won\'t leave Wythe unguarded: 100 of ' + me + '\'s people would stay behind.'
+        : them + ' won\'t leave Wythe unguarded. Come back with at least 100 people to leave on guard.';
+      case 'leave': return them + ' will come, but 100 of her 300 security stay to hold Harrow Dam.';
+      case 'day': return them + ' will come, but wants the rest of the day to talk terms. ' + me + '\'s day would end.';
+      case 'after': return them + ' answers to Commander Ines Varga, and will join only once Varga is with you.';
+      case 'gift': return them + ' will come, and bring their sledge' + (deal.to ? ': ' + me + ' could move faster.' : '.');
+      default: return '';
+    }
+  }
+
+  // Chart course's preview of a march, in words.
+  function courseWords(map, c, t, p) {
+    const who = W.info(c.id).short;
+    if (!p.steps) {
+      const why = p.stop && p.stop.kind === 'warning' ? p.stop.text : p.stop && p.stop.kind === 'blocked' ? (BLOCK_WORDS[p.stop.block] || 'The way is blocked.') : 'Already there.';
+      return t.desc + ' ' + who + ' can\'t set off that way now. ' + why;
+    }
+    const dark = p.dark && (!p.stop || p.stop.kind !== 'arrived');
+    const stop = dark ? ' and run out of daylight' : { arrived: ' and arrive', place: ' and stop ' + whereIs(map, p.end.x, p.end.y), contact: ' and stop with something just ahead',
+      blocked: p.stop && p.stop.block === 'night' ? ' and run out of daylight' : ' and find the way blocked', warning: ' and stop before a dangerous turn' }[p.stop ? p.stop.kind : ''] || '';
+    const out = [t.desc, 'Today ' + who + ' would march ' + p.steps + (p.steps === 1 ? ' square' : ' squares') + stop + ', using ' + hours(p.hours) + ' and ' + p.stamina + ' stamina.'];
+    if (p.left > 0) out.push(p.left + (p.left === 1 ? ' square' : ' squares') + ' would be left.');
+    if (p.rough) out.push('Rough ground slows the way.');
+    const danger = [...(p.hushed ? ['about ' + p.hushed + ' Hushed'] : []), ...p.anomalies];
+    out.push(danger.length ? 'Known danger near the way: ' + danger.join(', ') + '.' : 'No known danger near the way.');
+    return out.join(' ');
+  }
+
+  // ── The night forecast in words ──
+  const STANCE_NAMES = { press: 'Press the attack', hold: 'Hold', withdraw: 'Withdraw' };
+  const tenths = x => Math.round(x * 10);
+  function oddsWords(o, f, stance) {
+    if (stance === 'withdraw' && !f.garrison) return 'No fight here, though the Hushed may follow.';
+    const w = tenths(o.win), l = tenths(o.lose), loss = o.lost < 5 ? ' Few or no losses.' : ' ' + cap(people(o.lost)) + ' of ours lost.';
+    if (w >= 10) return 'Almost sure to win.' + loss;
+    if (l >= 10) return 'Almost sure to be beaten.' + loss;
+    const bits = [];
+    if (w > 0) bits.push('about ' + w + ' in 10 to win');
+    if (l > 0) bits.push(l + ' in 10 to be beaten');
+    if (!bits.length) return 'Neither side will break: still fighting at dawn.' + loss;
+    return cap(bits.join(', ')) + (w + l < 10 ? ', otherwise still fighting at dawn.' : '.') + loss;
+  }
+  function fightName(map, f) {
+    const where = f.place ? placeName(f.place) : whereIs(map, f.x, f.y);
+    const who = f.who.length ? f.who.map(id => W.info(id).short).join(' and ') : cap(where) + '\'s garrison';
+    return { where, who };
+  }
+  // One line per fight, for the forecast and its buttons.
+  function fightLine(map, f) {
+    const { where, who } = fightName(map, f);
+    return (f.certain ? cap(who) + ' will fight ' : cap(who) + ' will likely be attacked by ') + people(f.foes) + ' Hushed ' + (f.place ? 'at ' + where : where)
+      + (f.who.length ? ': ' + STANCE_NAMES[f.stance] + '. ' : '. ') + oddsWords(f.odds, f, f.stance);
+  }
+  function forecastWords(s, map, fc) {
+    const out = [];
+    for (const f of fc.fights) out.push(fightLine(map, f));
+    if (!fc.fights.length) out.push('No fights are expected tonight.');
+    for (const h of fc.heading.filter(h => !fc.fights.some(f => M.steps(f, h) <= 1)).slice(0, 3)) {
+      const from = h.near ? ', ' + h.dist + (h.dist === 1 ? ' square ' : ' squares ') + DIR_WORDS[A.sector(W.get(s, h.near), h)] + ' of ' + W.info(h.near).short : '';
+      out.push(cap(people(h.people)) + ' Hushed' + from + (h.to ? ', are heading for ' + placeName(h.to) + ', about ' + h.nights + (h.nights === 1 ? ' night' : ' nights') + ' away.'
+        : h.hunting ? ', are hunting ' + W.info(h.hunting).short + '.' : h.south ? ', are heading south.' : h.idle === 'hold' ? ', are holding their ground.' : ', are wandering.'));
+    }
+    const cl = fc.clapper;
+    if (cl) {
+      const n = W.info(cl.id).short;
+      out.push({ deep: 'The deep cells hide ' + n + ' and the Clapper tonight.', caught: 'The dark stain will reach ' + n + ' tonight. Only deep cells can stop it.',
+        near: 'The dark stain is ' + cl.dist + ' squares from ' + n + ', who is not in deep cells.', far: 'The dark stain is far from ' + n + ' and the Clapper tonight.' }[cl.risk]);
+    }
+    out.push(...fc.warnings);
+    if (fc.fresh.length) {
+      const names = fc.fresh.slice(0, 3).map(id => W.info(id).short).join(', ') + (fc.fresh.length > 3 ? ' and ' + (fc.fresh.length - 3) + ' more' : '');
+      out.push(names + ' still ' + (fc.fresh.length === 1 ? 'has' : 'have') + ' more than half the day left.');
+    }
+    return out;
+  }
+
+  return { termsWords, STANCE_NAMES, oddsWords, fightName, fightLine, forecastWords, courseWords, viewFeatures, worldView, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
 });

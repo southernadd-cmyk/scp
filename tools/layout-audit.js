@@ -1,7 +1,7 @@
 // Layout audit, run in the browser on the main menu with a saved game:
 //   const s = document.createElement('script'); s.src = 'tools/layout-audit.js'; document.body.append(s);
 //   then: await layoutAudit()
-// It starts a new full campaign (replacing the save), reads the story, the briefing and a hint, then
+// It starts a new full campaign (replacing the save), reads the opening, the orders and a hint, then
 // walks the menus by clicking, in standard, large-text and high-contrast-large modes, and reports
 // any screen that scrolls or puts a choice below the bottom of the window. Screens narrower than
 // 601 px or shorter than 420 px are allowed to scroll (switch hub accessibility.md §5).
@@ -33,10 +33,14 @@ window.layoutAudit = async function () {
     await click('New game');
     if (document.title.startsWith('Replace')) await click('Start a new game');
     await click('Full campaign');
-    for (let i = 1; i <= 8; i++) { measure('story ' + i); await click(i < 8 ? 'Next' : 'Read the briefing'); }
-    for (let i = 1; i <= 4; i++) { measure('briefing ' + i); await click(i < 4 ? 'Next' : 'Done'); }
+    for (let i = 1; i <= 3; i++) { measure('story ' + i); await click(i < 3 ? 'Next' : 'Your orders'); }
+    measure('orders'); await click('Begin');
     if (document.title.startsWith('Hint:')) { measure('hint'); await click('Got it'); }
-    await click('Pause'); await click('Objectives'); measure('objectives'); await click('Back'); await click('Main menu');
+    await click('Pause'); await click('Objectives'); measure('objectives');
+    await click('Briefing and story'); measure('briefing and story');
+    await click('Full story'); for (let i = 1; i <= 8; i++) { measure('full story ' + i); await click(i < 8 ? 'Next' : 'Done'); }
+    await click('Briefing'); for (let i = 1; i <= 4; i++) { measure('briefing ' + i); await click(i < 4 ? 'Next' : 'Done'); }
+    await click('Back'); await click('Back'); await click('Main menu');
     await click('Settings'); measure('settings'); await click('Back');
     await click('How to Play'); measure('how to play 1');
     await click('Next page'); measure('how to play 2');
@@ -45,9 +49,11 @@ window.layoutAudit = async function () {
     await click('Continue'); measure('view');
     await click('Actions'); measure('actions');
     await click('Map'); measure('map'); await click('Back');
-    await click('Chart course'); measure('chart course'); await click('Back'); await click('Back');
+    await click('Chart course'); measure('chart course');
+    document.querySelector('#choices .btn').click(); await new Promise(r => setTimeout(r, 300)); measure('march preview');
+    await click('Back'); await click('Back'); await click('Back');
     await click('Commanders'); measure('commanders'); await click('Back');
-    await click('Night'); measure('end the day?'); await click('Wait');
+    await click('Night'); measure('before nightfall'); await click('Keep going');
     await click('Pause'); measure('pause');
     await click('Files'); measure('files'); await click('Back');
     await click('Settings'); measure('settings from pause'); await click('Back');

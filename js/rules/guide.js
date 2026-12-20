@@ -81,7 +81,7 @@
   function objectives(s, map, whereIs) {
     const ren = W.get(s, 'ren'), mara = W.get(s, 'mara');
     const under = W.placeById('undercroft');
-    const out = ['To win, get Ren and the Clapper to the bell in the Undercroft, or take the Undercroft by force. Both is best. ' +
+    const out = ['To win, get Ren and the Clapper to the bell, or take the Undercroft by force. Both is best. ' +
       (s.mode === 'story' ? 'Story campaign: you can\'t lose.' : 'You lose if Lanternhold falls, or if Mara and Ren are both lost.')];
     if (ren.lost) out.push('Ren has been lost to the Quiet. The Undercroft can still be taken by force.');
     else if (ren.away > 0) out.push('Ren is away, and will be back in ' + ren.away + (ren.away === 1 ? ' night.' : ' nights.'));
@@ -91,11 +91,11 @@
         (ren.item === 'clapper' ? ', with the Clapper.' : '. Ren no longer has the Clapper.'));
     }
     const g = s.garrisons, lh = g.lanternhold;
-    out.push('The Undercroft is held by ' + (g.undercroft.holder === 'coalition' ? 'your coalition.' : 'the Hushed.') + ' ' +
+    out.push((g.undercroft.holder === 'coalition' ? 'Your coalition holds' : 'The Hushed hold') + ' the Undercroft. ' +
       (lh.holder === 'coalition' ? 'Lanternhold holds, with ' + lh.people + ' people.' : 'Lanternhold has fallen.') +
       (mara.lost ? ' Mara has been lost; only Ren can be given orders.' : ''));
     const retaken = Object.entries(g).filter(([id, v]) => v.holder === 'coalition' && W.placeById(id).holder === 'hushed').length;
-    out[out.length - 1] += ' Day ' + s.day + '. Places retaken: ' + retaken + '. Hushed brought home: ' + s.scattered + '. Files found: ' + s.files.length + ' of ' + F.FILES.length + '.';
+    out[out.length - 1] += ' Day ' + s.day + ': ' + retaken + (retaken === 1 ? ' place' : ' places') + ' retaken, ' + s.scattered + ' Hushed brought home, ' + s.files.length + ' of ' + F.FILES.length + ' files found.';
     return out;
   }
 

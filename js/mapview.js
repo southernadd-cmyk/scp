@@ -13,7 +13,7 @@
 
   // opts: { s, map, current, hushed: the Hushed to show, targets: [{x, y}] (a line goes to the first
   // when there is only one), hc, highlight }
-  function draw(canvas, { s, map, current, hushed, targets = [], hc = false, highlight = '#ffd23f' }) {
+  function draw(canvas, { s, map, current, hushed, targets = [], hc = false, highlight = '#ffd23f', targetKey = 'Where you can head' }) {
     const target = targets.length === 1 ? targets[0] : null;
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
@@ -81,7 +81,7 @@
     ctx.font = fs + 'px system-ui, Arial, sans-serif';
     const rows = [
       ['me', 'You'], ['ally', 'Your commanders'], ['site', 'Site (filled: yours)'], ['held', 'Held by the Hushed'],
-      ['outpost', 'Outpost or dam'], ['mast', 'Relay mast'], ['hushed', 'Hushed you can see'], ['target', 'Where you can head'],
+      ['outpost', 'Outpost or dam'], ['mast', 'Relay mast'], ['hushed', 'Hushed you can see'], ['target', targetKey],
     ];
     const s2 = fs * 0.42;
     for (const [kind, text] of rows) {

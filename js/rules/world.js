@@ -48,6 +48,20 @@
     ['evenlode', { kind: 'rumour' }], ['fane', { kind: 'rumour' }], ['warehouse', { kind: 'rumour' }],
   ];
 
+  // Files that change the game when found (the words are in files.js). deep: Chart course offers
+  // deep cells to whoever carries the Clapper; kits: and the nearest containment kit; valley: any
+  // Foundation commander can recruit the valley's people; moth: Moth answers to Mara; sight: every
+  // column of the Hushed can be seen for two nights.
+  const FILE_EFFECTS = { f2: 'deep', f4: 'kits', f6: 'sight', f10: 'valley', f13: 'moth', f14: 'sight' };
+  function learn(s, file) {
+    const e = FILE_EFFECTS[file];
+    if (!e) return null;
+    s.know = s.know || {};
+    if (e === 'sight') s.intel = s.day + 1; else s.know[e] = true;
+    return e;
+  }
+  const knows = (s, what) => !!(s.know && s.know[what]);
+
   const key = (x, y) => x + ',' + y;
   const placeById = id => M.PLACES.find(p => p.id === id);
 
@@ -195,7 +209,7 @@
     const block = moveBlock(s, map, c);
     if (block) return { ok: false, block };
     const to = ahead(c), cost = moveCost(map, c, to);
-    c.x = to.x; c.y = to.y;
+    c.x = to.x; c.y = to.y; delete c.stance;
     spend(c, cost);
     return { ok: true, cost };
   }
@@ -217,25 +231,48 @@
     const block = attackBlock(s, map, c);
     if (block) return { ok: false, block };
     const to = ahead(c), cost = moveCost(map, c, to);
-    c.x = to.x; c.y = to.y;
+    c.x = to.x; c.y = to.y; delete c.stance;
     spend(c, cost);
     return { ok: true };
   }
 
   // ── Actions ──────────────────────────────────────────────
+  // Whether c could recruit t, wherever they are.
+  function trusts(s, c, t) {
+    const me = info(c.id), ti = info(t.id);
+    if (ti.answersTo) return ti.answersTo.includes(c.id) || (t.id === 'moth' && c.id === 'mara' && knows(s, 'moth'));
+    return me.trustedBy.includes(ti.circle) || (ti.circle === 'valley' && me.circle === 'foundation' && knows(s, 'valley'));
+  }
   function recruitable(s, c) {
     if (!active(c)) return [];
-    const me = info(c.id);
-    return s.commanders.filter(t => !t.recruited && !t.lost && t.x === c.x && t.y === c.y && t.id !== c.id).filter(t => {
-      const ti = info(t.id);
-      return ti.answersTo ? ti.answersTo.includes(c.id) : me.trustedBy.includes(ti.circle);
-    });
+    return s.commanders.filter(t => !t.recruited && !t.lost && t.x === c.x && t.y === c.y && t.id !== c.id).filter(t => trusts(s, c, t));
+  }
+  // Some people come with terms. Returns null, or {kind, ok} (ok false: they won't come yet).
+  // guard: 100 of the recruiter's people stay behind; leave: 100 of theirs stay at home; day: the
+  // recruiter's day ends; after: they wait for someone else to join first; gift: they bring a vehicle.
+  function terms(s, c, t) {
+    switch (t.id) {
+      case 'price': return { kind: 'guard', ok: c.agents + c.security >= 100 };
+      case 'baptiste': return { kind: 'leave', ok: true };
+      case 'varga': return { kind: 'day', ok: true };
+      case 'vos': return { kind: 'after', who: 'varga', ok: get(s, 'varga').recruited };
+      case 'kell': return { kind: 'gift', ok: true, to: !c.vehicle && !info(c.id).immune };
+      default: return null;
+    }
   }
   function recruit(s, c, targetId) {
     const t = recruitable(s, c).find(x => x.id === targetId);
     if (!t) return { ok: false };
+    const deal = terms(s, c, t);
+    if (deal && !deal.ok) return { ok: false, terms: deal };
+    if (deal) {
+      if (deal.kind === 'guard') { const sec = Math.min(100, c.security); c.security -= sec; c.agents -= 100 - sec; }
+      if (deal.kind === 'leave') { t.security = Math.max(0, t.security - 100); const g = s.garrisons.dam; if (g && g.holder === 'coalition') g.people += 100; }
+      if (deal.kind === 'day') c.time = 0;
+      if (deal.kind === 'gift') { if (deal.to) c.vehicle = true; else t.vehicle = true; }
+    }
     t.recruited = true;
-    return { ok: true, who: t };
+    return { ok: true, who: t, terms: deal };
   }
 
   const placeAt = (x, y) => M.PLACES.find(p => p.x === x && p.y === y) || null;
@@ -269,7 +306,7 @@
     if (!f) return { kind: 'nothing' };
     delete s.finds[k];
     switch (f.kind) {
-      case 'file': if (!s.files.includes(f.file)) s.files.push(f.file); return { kind: 'file', file: f.file };
+      case 'file': if (!s.files.includes(f.file)) s.files.push(f.file); return { kind: 'file', file: f.file, effect: learn(s, f.file) };
       case 'vehicle': if (c.vehicle || info(c.id).immune) { s.finds[k] = f; return { kind: 'vehicle-unused' }; } c.vehicle = true; return { kind: 'vehicle' };
       case 'supplies': c.stamina = Math.min(MAX_STAMINA, c.stamina + 30); c.troopStamina = Math.min(MAX_STAMINA, c.troopStamina + 30); return { kind: 'supplies' };
       case 'scp500': c.stamina = MAX_STAMINA; c.troopStamina = MAX_STAMINA; return { kind: 'scp500' };
@@ -296,6 +333,6 @@
     create, info, get, active, controllable, maraActive,
     quiet, quietWord, resolveStep, scpAt, hushedOn, commandersOn, ahead, enemyAt, placeAt, placeById,
     moveCost, moveBlock, move, attackBlock, attack,
-    recruitable, recruit, canRaise, raise, canGuard, guard, canHide, hide, search, friendlyGarrison,
+    FILE_EFFECTS, learn, knows, trusts, terms, recruitable, recruit, canRaise, raise, canGuard, guard, canHide, hide, search, friendlyGarrison,
   };
 });

@@ -40,8 +40,18 @@
       text: 'Found beneath the old iron seat inside the bell chamber. A scrap of paper in Vey\'s steady hand with eight names from the 1961 log crossed gently through, and one left whole at the bottom: "Halloran." Underneath, smudged by snow: "I stayed so someone would turn out the lights."' },
   ];
 
+  // What the files that change the game say they do (see FILE_EFFECTS in world.js).
+  const NOTES = {
+    f2: 'Clipped to it: the list of deep-cell sites. The dark stain can\'t follow the Clapper into them. Chart course now offers the nearest deep cells to whoever carries it.',
+    f4: 'Clipped to it: Vey\'s stores list, showing where the containment kits were left. Chart course now offers the nearest kit.',
+    f6: 'In the margins, Vey traced the routes the Hushed walk. For two nights, you can see every column of the Hushed on the Map and before nightfall.',
+    f10: 'Shown this file, the valley\'s people will trust any Foundation commander, not only Mara.',
+    f13: 'Ren\'s notebook vouches for Moth by name. Moth will now answer to Mara as well as Ren.',
+    f14: 'The tape gives the Hushed\'s positions at the masts. For two nights, you can see every column of the Hushed on the Map and before nightfall.',
+  };
+
   return {
-    FILES,
+    FILES, NOTES,
     title: id => (FILES.find(f => f.id === id) || { title: 'Unknown file' }).title,
     get: id => FILES.find(f => f.id === id) || null,
   };

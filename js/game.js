@@ -202,21 +202,34 @@
     campaign = ReachWorld.create((Math.random() * 2 ** 31) >>> 0, mode);
     guide.acts = 0; guide.shownAt = -1;
     saveCampaign();
-    showPrologue(0);
+    showPrologue(0, true, () => showOrders());
   }
 
-  // The story, eight pages with pictures, then the briefing.
-  function showPrologue(page) {
-    const P = GameText.PROLOGUE, p = P[page], last = page === P.length - 1;
+  // The story with pictures: the short opening of a new game, or the full eight pages from
+  // Objectives. done() is where it leads afterwards.
+  function showPrologue(page, short, done) {
+    const P = short ? GameText.OPENING : GameText.PROLOGUE, p = P[page], last = page === P.length - 1;
     const read = p.title + '. ' + p.text.join(' ');
     show({
       title: p.title, paragraphs: p.text, panel: p.panel, alt: p.alt, say: read,
-      label: 'Prologue · ' + (page + 1) + ' of ' + P.length, status: 'Story page ' + (page + 1) + ' of ' + P.length,
+      label: (short ? 'Prologue' : 'The full story') + ' · ' + (page + 1) + ' of ' + P.length, status: 'Story page ' + (page + 1) + ' of ' + P.length,
       keepId: page > 0 ? 'next' : null,
       choices: [
-        { id: 'next', label: last ? 'Read the briefing' : 'Next', act: () => last ? showBriefing(0, () => showView()) : showPrologue(page + 1) },
+        { id: 'next', label: last ? (short ? 'Your orders' : 'Done') : 'Next', act: () => last ? done() : showPrologue(page + 1, short, done) },
         { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
-        { id: 'skip', label: 'Skip the story', act: () => showBriefing(0, () => showView()) },
+        { id: 'skip', label: short ? 'Skip the story' : 'Back', act: done },
+      ],
+    });
+  }
+  // One page of orders, then the first day.
+  function showOrders() {
+    const p = GameText.ORDERS(campaign.mode), read = p.title + '. ' + p.text.join(' ');
+    show({
+      title: p.title, paragraphs: p.text, panel: p.panel, alt: p.alt, say: 'Briefing file. ' + read,
+      label: 'Briefing file · Director Hale', stamp: 'Eyes only', status: 'The full briefing is in Objectives, under Pause.',
+      choices: [
+        { id: 'next', label: 'Begin', speak: 'Begin the first day', act: () => showView() },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
       ],
     });
   }
@@ -260,7 +273,7 @@
   }
 
   // ── The view: where play happens ──────────────────────────
-  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide, Rt: ReachRoute };
+  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide, Rt: ReachRoute, Fc: ReachForecast };
   let map = null;
   const me = () => R.W.get(campaign, campaign.current);
   function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
@@ -275,7 +288,7 @@
   function drawView() {
     if (!campaign || game.graphics === 'text') return;
     const c = me();
-    if (current && current.map) { drawMap(c, current.map); return; }
+    if (current && current.map) { drawMap(c, current.map, current.mapKey); return; }
     const view = {
       features: R.D.viewFeatures(campaign, mapFor(), c),
       hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
@@ -295,14 +308,14 @@
     View2D.draw(canvas, view);
   }
   // The valley map takes the picture's place: always the 2D canvas, never Unity.
-  function drawMap(c, targets) {
+  function drawMap(c, targets, targetKey) {
     $('view3d').classList.add('off');
     const canvas = $('view'), stage = $('stage');
     canvas.hidden = false;
     canvas.width = Math.max(320, Math.round(stage.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
     canvas.height = Math.max(160, Math.round(stage.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
     MapView.draw(canvas, { s: campaign, map: mapFor(), current: c, hushed: R.Rt.seenHushed(campaign), targets: Array.isArray(targets) ? targets : [],
-      hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f' });
+      hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f', targetKey });
   }
   function dayLine(c = me()) {
     return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.';
@@ -392,10 +405,8 @@
     choices.push({ id: 'map', label: 'Map', speak: 'Map of the valley', act: () => showMap() });
     if (!c.hidden) choices.push({ id: 'search', label: 'Search', act: () => done(R.D.findWords(campaign, W.search(campaign, c), c), 'search') });
     for (const t of W.recruitable(campaign, c)) {
-      choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => {
-        W.recruit(campaign, c, t.id);
-        done(W.info(t.id).name + ' joins you, with ' + R.D.people(t.agents + t.security) + ' people.', 'back');
-      } });
+      const deal = W.terms(campaign, c, t);
+      choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => deal ? showTerms(t, deal) : recruitNow(t) });
     }
     if (W.canRaise(campaign, c)) choices.push({ id: 'raise', label: 'Raise troops', speak: 'Raise 100 security from the garrison', act: () => { const r = W.raise(campaign, c); done('100 security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise'); } });
     if (W.canGuard(campaign, c)) choices.push({ id: 'guard', label: 'Post guard', speak: 'Leave 100 security on guard here', act: () => { const r = W.guard(campaign, c); done('100 security stay on guard at ' + r.place.name + '.', 'guard'); } });
@@ -422,17 +433,48 @@
     });
   }
 
+  function recruitNow(t) {
+    const c = me(), W = R.W;
+    const res = W.recruit(campaign, c, t.id);
+    if (res.ok) {
+      guide.acts++; saveCampaign();
+      const text = W.info(t.id).name + ' joins you, with ' + R.D.people(t.agents + t.security) + ' people.'
+        + ({ day: ' ' + W.info(c.id).short + '\'s day is over.', guard: ' 100 of ' + W.info(c.id).short + '\'s people stay on guard at Wythe.',
+          leave: ' 100 of her security stay at Harrow Dam.', gift: res.terms && res.terms.to ? ' ' + W.info(c.id).short + ' takes their sledge.' : '' }[res.terms ? res.terms.kind : ''] || '');
+      showActions('back', text, true);
+    }
+  }
+  // A recruit with terms: agree, or not now. If they won't come yet, say why.
+  function showTerms(t, deal) {
+    const c = me(), words = R.D.termsWords(c, t, deal);
+    show({
+      title: 'Recruit ' + R.W.info(t.id).short + '?', view: true, paragraphs: [words], say: words, status: dayLine(c),
+      choices: [...(deal.ok ? [{ id: 'agree', label: 'Agree', act: () => recruitNow(t) }] : []),
+        { id: 'back', label: deal.ok ? 'Not now' : 'Back', act: () => showActions('recruit-' + t.id) }],
+    });
+  }
+
   // ── Chart course and the map ──────────────────────────────
-  function showCourse() {
+  function showCourse(keepId = null) {
     const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c);
     const intro = 'Choose where to head. ' + W0(c) + ' marches up to four squares, and stops at places, anomalies and the Hushed.';
     show({
-      title: 'Chart course', view: true, map: ts, paragraphs: [intro], say: intro + ' ' + ts.map(t => t.desc).join(' '), status: dayLine(c),
-      choices: [...ts.map(t => ({ id: 'to-' + t.id, label: t.label, speak: t.desc, act: () => marchTo(t) })),
+      title: 'Chart course', view: true, map: ts, keepId, paragraphs: [intro], say: intro + ' ' + ts.map(t => t.desc).join(' '), status: dayLine(c),
+      choices: [...ts.map(t => ({ id: 'to-' + t.id, label: t.label, speak: t.desc, act: () => showCoursePreview(t) })),
         { id: 'back', label: 'Back', act: () => showActions('course') }],
     });
   }
   const W0 = c => R.W.info(c.id).short;
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  // Before marching: how far, what it costs, and what's known to be near the way.
+  function showCoursePreview(t) {
+    const c = me(), m = mapFor(), p = R.Rt.preview(campaign, m, c, t.x, t.y), words = R.D.courseWords(m, c, t, p);
+    show({
+      title: 'March to ' + t.label + '?', view: true, map: [t], paragraphs: [words], say: words, status: dayLine(c),
+      choices: [...(p.steps ? [{ id: 'march', label: 'March', act: () => marchTo(t) }] : []),
+        { id: 'back', label: 'Back', act: () => showCourse('to-' + t.id) }],
+    });
+  }
   function marchTo(t) {
     const c = me(), m = mapFor();
     const res = R.Rt.march(campaign, m, c, t.x, t.y, () => afterAct());
@@ -531,19 +573,39 @@
     });
   }
 
-  // Night ends everyone's day. Ask first while someone still has more than half their day left.
-  function askNight() {
-    const fresh = campaign.commanders.filter(c => R.W.controllable(campaign, c) && c.time > R.W.DAY / 2 && !c.hidden);
-    const danger = R.A.nightWarnings(campaign);
-    if (!danger.length && (!game.askNight || !fresh.length)) { night(); return; }
-    const names = fresh.slice(0, 3).map(c => R.W.info(c.id).short).join(', ') + (fresh.length > 3 ? ' and ' + (fresh.length - 3) + ' more' : '');
-    const q = [...danger, 'End the day?', fresh.length ? names + ' still ' + (fresh.length === 1 ? 'has' : 'have') + ' more than half the day left.' : ''].filter(Boolean).join(' ');
+  // Night ends everyone's day. First the forecast: the fights coming, with a stance to choose for
+  // each, where the Hushed are heading, and the anomalies. Skipped only when there is nothing to
+  // say and Ask before Night is off (or nobody has much daylight left).
+  function askNight(keepId = null) {
+    const m = mapFor(), fc = R.Fc.forecast(campaign, m);
+    const urgent = fc.fights.length || fc.warnings.length || (fc.clapper && ['caught', 'near'].includes(fc.clapper.risk));
+    if (!urgent && !keepId && (!game.askNight || !fc.fresh.length)) { night(); return; }
+    const lines = R.D.forecastWords(campaign, m, fc), read = lines.join(' ');
+    const choices = fc.fights.filter(f => f.who.length).slice(0, 3).map((f, i) => {
+      const n = R.D.fightName(m, f);
+      return { id: 'fight-' + i, label: n.who + ': ' + R.D.STANCE_NAMES[f.stance], speak: R.D.fightLine(m, f) + ' Choose to change.', act: () => showStance(f, i) };
+    });
     show({
-      title: 'End the day?', view: true, paragraphs: [q], say: q, status: dayLine(),
-      choices: [
-        { id: 'wait', label: 'Wait, keep going', act: () => showView('night') },
+      title: 'Before nightfall', view: true, map: fc.fights.map((f, i) => ({ id: 'fight-' + i, label: '', x: f.x, y: f.y })), mapKey: 'A fight tonight',
+      paragraphs: [read], say: keepId ? null : 'Before nightfall. ' + read, status: dayLine(), keepId,
+      choices: [...choices,
         { id: 'end', label: 'End the day', act: night },
-      ],
+        { id: 'wait', label: 'Keep going', speak: 'Wait, keep going', act: () => showView('night') }],
+    });
+  }
+  // Press the attack, Hold or Withdraw, with the odds of each.
+  function showStance(f, i) {
+    const m = mapFor(), n = R.D.fightName(m, f);
+    const odds = Object.fromEntries(R.Fc.STANCES.map(st => [st, R.Fc.odds(campaign, m, f, st)]));
+    const more = { press: ' Costs extra stamina.', hold: '', withdraw: f.garrison ? ' ' + n.who + ' pull' + (f.who.length > 1 ? '' : 's') + ' back a square, and the garrison fights alone.' : ' ' + n.who + ' pull' + (f.who.length > 1 ? '' : 's') + ' back a square.' };
+    const words = R.Fc.STANCES.map(st => R.D.STANCE_NAMES[st] + ': ' + R.D.oddsWords(odds[st], f, st) + more[st]);
+    const intro = cap(n.who) + (f.certain ? ' will fight ' : ' will likely be attacked by ') + R.D.people(f.foes) + ' Hushed.';
+    show({
+      title: cap(n.who) + ', ' + (f.place ? 'at ' + n.where : n.where), view: true, map: [{ id: 'fight', label: '', x: f.x, y: f.y }], mapKey: 'The fight',
+      paragraphs: [intro, ...words], say: [intro, ...words].join(' '), status: dayLine(),
+      keepId: f.stance,
+      choices: [...R.Fc.STANCES.map((st, k) => ({ id: st, label: R.D.STANCE_NAMES[st], speak: words[k], act: () => { R.Fc.setStance(campaign, f, st); saveCampaign(); askNight('fight-' + i); } })),
+        { id: 'back', label: 'Back', act: () => askNight('fight-' + i) }],
     });
   }
   function night() {
@@ -616,8 +678,21 @@
       title: 'Objectives', paragraphs: paras, say: 'Objectives. ' + read, keepId, label: 'Situation report · Day ' + campaign.day, stamp: 'Current',
       choices: [
         { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
-        { id: 'briefing', label: 'Briefing', speak: 'Read the briefing', act: () => showBriefing(0, () => showObjectives('briefing')) },
+        { id: 'read', label: 'Briefing and story', act: () => showReading() },
         { id: 'back', label: 'Back', act: () => showPause('objectives') },
+      ],
+    });
+  }
+
+  // The full briefing file and the full story, to read again at any time.
+  function showReading(keepId = null) {
+    show({
+      title: 'Briefing and story', keepId, label: 'Archive · Lanternhold',
+      paragraphs: ['The briefing file says who you are, the situation, how to win, and how a day works. The full story is the eight-page prologue.'],
+      choices: [
+        { id: 'briefing', label: 'Briefing', speak: 'Read the briefing', act: () => showBriefing(0, () => showReading('briefing')) },
+        { id: 'story', label: 'Full story', speak: 'Read the full story', act: () => showPrologue(0, false, () => showReading('story')) },
+        { id: 'back', label: 'Back', act: () => showObjectives('read') },
       ],
     });
   }

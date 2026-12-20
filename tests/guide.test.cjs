@@ -47,8 +47,8 @@ test('objectives say where Ren is, who holds what, and how you can lose', () => 
   const s = W.create(12345, 'full'), map = M.generate(12345);
   const o = G.objectives(s, map, D.whereIs).join(' ');
   assert.match(o, /Ren is at Lanternhold, 54 squares south of the Undercroft, with the Clapper\./);
-  assert.match(o, /The Undercroft is held by the Hushed\. Lanternhold holds, with 800 people\./);
-  assert.match(o, /Day 1\. Places retaken: 0\. Hushed brought home: 0\. Files found: 0 of \d+\./);
+  assert.match(o, /The Hushed hold the Undercroft\. Lanternhold holds, with 800 people\./);
+  assert.match(o, /Day 1: 0 places retaken, 0 Hushed brought home, 0 of \d+ files found\./);
   assert.match(o, /You lose if Lanternhold falls/);
   W.get(s, 'ren').lost = true;
   s.garrisons.lanternhold.holder = 'hushed';

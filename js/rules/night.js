@@ -86,9 +86,13 @@
     const fighters = s.commanders.filter(c => c.x === x && c.y === y && W.active(c) && !c.hidden && !W.info(c.id).immune);
     const free = [], foe = [];
     const fWalls = g && g.holder === 'coalition' ? walls : 0;
+    // Pressing the attack hits harder (atk) but leaves the troops open (chance is also their guard).
+    const press = c => c.stance === 'press';
+    const unit = (c, troop, chance) => ({ who: c, troop, get n() { return c[troop]; }, set n(v) { c[troop] = v; },
+      atk: Math.min(250, chance + (press(c) ? 40 : 0)), chance: Math.max(8, chance - (press(c) ? 24 : 0)) });
     for (const c of fighters) {
-      if (c.agents > 0) free.push({ who: c, troop: 'agents', get n() { return c.agents; }, set n(v) { c.agents = v; }, chance: Math.min(250, (c.troopStamina + fWalls + (mountain ? 32 : 64)) / 2 + 24) });
-      if (c.security > 0) free.push({ who: c, troop: 'security', get n() { return c.security; }, set n(v) { c.security = v; }, chance: Math.min(250, (c.troopStamina + fWalls * 2) / 2 + 24) });
+      if (c.agents > 0) free.push(unit(c, 'agents', Math.min(250, (c.troopStamina + fWalls + (mountain ? 32 : 64)) / 2 + 24)));
+      if (c.security > 0) free.push(unit(c, 'security', Math.min(250, (c.troopStamina + fWalls * 2) / 2 + 24)));
     }
     if (g && g.holder === 'coalition' && g.people > 0) free.push({ garrison: g, get n() { return g.people; }, set n(v) { g.people = v; }, chance: 64 + fWalls });
     const hWalls = g && g.holder === 'hushed' ? walls : 0;
@@ -103,7 +107,7 @@
     const hit = (target) => { target.n = Math.max(0, target.n - 5); };
     // The commanders go first: a few personal turns each, by skill.
     for (const c of fighters) {
-      for (let i = 0; i < W.info(c.id).skill; i++) {
+      for (let i = 0; i < W.info(c.id).skill + (press(c) ? 2 : 0); i++) {
         const targets = alive(foe); if (!targets.length) break;
         if (r() * 256 < c.stamina + 128) { const t = targets[Math.floor(r() * targets.length)]; if (r() * 256 > t.chance) hit(t); }
       }
@@ -114,14 +118,14 @@
         const units = Math.ceil(a.n / 5);
         for (let u = 0; u < units; u++) {
           const targets = alive(def); if (!targets.length) break;
-          if (r() * 256 < a.chance) { const t = targets[Math.floor(r() * targets.length)]; if (r() * 256 > t.chance) hit(t); }
+          if (r() * 256 < (a.atk || a.chance)) { const t = targets[Math.floor(r() * targets.length)]; if (r() * 256 > t.chance) hit(t); }
         }
       }
     }
     const after = { free: alive(free).reduce((a, b) => a + b.n, 0), foe: alive(foe).reduce((a, b) => a + b.n, 0) };
     const scattered = before.foe - after.foe;
     s.scattered += scattered;
-    for (const c of fighters) { c.stamina = Math.max(0, c.stamina - 20); c.troopStamina = Math.max(0, c.troopStamina - 24); }
+    for (const c of fighters) { const more = press(c) ? 15 : 0; c.stamina = Math.max(0, c.stamina - 20 - more); c.troopStamina = Math.max(0, c.troopStamina - 24 - more); }
     const ev = { kind: 'battle', x, y, place: place ? place.id : null, who: fighters.map(c => c.id), lost: before.free - after.free, scattered, result: 'continues' };
     if (after.foe === 0) {
       ev.result = 'won';
@@ -152,6 +156,26 @@
     const d = ways.length ? ways[Math.floor(r() * ways.length)] : null;
     if (d) { c.x += d[0]; c.y += d[1]; }
     return fate;
+  }
+
+  // Where a commander who withdraws goes: a free square next to them, preferring a place your
+  // coalition holds, then the square with the fewest Hushed around it, then the one furthest south.
+  function retreat(s, map, c) {
+    const near = (x, y) => s.hushed.filter(h => h.people > 0 && M.steps(h, { x, y }) <= 1).reduce((n, h) => n + h.people, 0);
+    const ways = M.DIRS.map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))
+      .filter(p => !['perimeter', 'lake'].includes(map.terrain(p.x, p.y)) && !W.enemyAt(s, p.x, p.y) && !W.scpAt(s, p.x, p.y));
+    const ours = p => { const q = placeAt(p.x, p.y); return q && s.garrisons[q.id] && s.garrisons[q.id].holder === 'coalition' ? 0 : 1; };
+    ways.sort((a, b) => ours(a) - ours(b) || near(a.x, a.y) - near(b.x, b.y) || b.y - a.y);
+    return ways[0] || null;
+  }
+  function withdraw(s, map, report) {
+    for (const c of s.commanders) {
+      if (c.stance !== 'withdraw' || !W.active(c) || W.info(c.id).immune) continue;
+      const to = retreat(s, map, c);
+      if (!to) { report.push({ kind: 'stuck', id: c.id }); continue; }
+      c.x = to.x; c.y = to.y;
+      report.push({ kind: 'withdrew', id: c.id, x: to.x, y: to.y });
+    }
   }
 
   // ── Endings ──────────────────────────────────────────────
@@ -195,12 +219,14 @@
       c.time = W.DAY;
     }
     report.push(...A.night(s, map, r));
+    withdraw(s, map, report);
     moveHushed(s, map, r);
     const squares = new Set();
     for (const h of s.hushed) if (h.people > 0 && isMarked(s, h.x, h.y)) squares.add(h.x + ',' + h.y);
     // Commanders who attacked into a held place fight its garrison too.
     for (const c of s.commanders) if (W.active(c) && !c.hidden && !W.info(c.id).immune && W.enemyAt(s, c.x, c.y)) squares.add(c.x + ',' + c.y);
     for (const sq of squares) { const [x, y] = sq.split(',').map(Number); battle(s, map, x, y, r, report); }
+    for (const c of s.commanders) delete c.stance;
     report.push(...A.dawn(s));
     s.day++;
     const end = checkEnd(s);
@@ -209,5 +235,5 @@
     return report;
   }
 
-  return { night, battle, checkEnd, moveHushed, isMarked };
+  return { night, battle, checkEnd, moveHushed, isMarked, retreat, stepCost };
 });

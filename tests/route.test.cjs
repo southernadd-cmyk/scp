@@ -49,7 +49,8 @@ test('the six new archive files can be found, and the ninth name is found when t
   for (const [place, file] of [['wythe', 'f10'], ['dam', 'f11'], ['hollin', 'f12'], ['coldfell', 'f13'], ['brindle', 'f14']]) {
     const p = W.placeById(place), c = W.get(s, 'mara');
     c.x = p.x; c.y = p.y; c.hidden = false;
-    assert.deepStrictEqual(W.search(s, c), { kind: 'file', file }, place);
+    const res = W.search(s, c);
+    assert.strictEqual(res.kind, 'file', place); assert.strictEqual(res.file, file, place);
   }
   s.over = { result: 'won', rang: true, retaken: false };
   const pages = D.endPages(s);

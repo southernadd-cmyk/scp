@@ -7,7 +7,8 @@
 })(typeof self !== 'undefined' ? self : this, function (M, W, A) {
   'use strict';
 
-  const SIGHT = 6;   // how far a commander can see the Hushed
+  const SIGHT = 6;
+  const cap = t => t[0].toUpperCase() + t.slice(1);   // how far a commander can see the Hushed
 
   function bearing(from, to) {
     if (from.x === to.x && from.y === to.y) return { dir: from.facing || 0, word: 'here', dist: 0 };
@@ -18,6 +19,7 @@
 
   // Hushed columns any of the player's commanders can see.
   function seenHushed(s) {
+    if (s.intel >= s.day) return s.hushed.filter(h => h.people > 0);   // a file showed them all
     const eyes = s.commanders.filter(c => c.recruited && !c.lost && c.away === 0);
     return s.hushed.filter(h => h.people > 0 && eyes.some(c => M.steps(c, h) <= SIGHT));
   }
@@ -29,11 +31,18 @@
     const nearest = list => list.sort((a, b) => M.steps(c, a) - M.steps(c, b))[0];
     const under = W.placeById('undercroft');
     if (c.id === 'ren') add('goal', 'The Undercroft', under, 'The bell, at the top of the valley');
+    // From the files: deep cells for the Clapper, and the nearest containment kit.
+    if (c.item === 'clapper' && W.knows(s, 'deep') && !A.DEEP.some(id => { const p = W.placeById(id); return p.x === c.x && p.y === c.y; })) {
+      const deep = nearest(A.DEEP.map(W.placeById));
+      add('deep', 'Deep cells', deep, 'The deep cells at ' + deep.name + ', where the dark stain can\'t follow');
+    }
+    if (!c.kit && W.knows(s, 'kits')) {
+      const kits = Object.entries(s.finds).filter(([, f]) => f.kind === 'kit').map(([k, f]) => { const [x, y] = k.split(',').map(Number); return { x, y, kit: f.kit }; });
+      const kit = nearest(kits);
+      if (kit) add('kit', A.KIT_WORDS[kit.kit][0].toUpperCase() + A.KIT_WORDS[kit.kit].slice(1), kit, cap(A.KIT_WORDS[kit.kit]) + ' from Vey\'s stores list');
+    }
     // Someone this commander could recruit.
-    const ally = nearest(s.commanders.filter(o => !o.recruited && !o.lost && o.away === 0).filter(o => {
-      const ti = W.info(o.id), mi = W.info(c.id);
-      return ti.answersTo ? ti.answersTo.includes(c.id) : mi.trustedBy.includes(ti.circle);
-    }));
+    const ally = nearest(s.commanders.filter(o => !o.recruited && !o.lost && o.away === 0 && W.trusts(s, c, o)));
     if (ally) add('ally', W.info(ally.id).short, ally, W.info(ally.id).name + ', who could join you');
     if (!W.info(c.id).immune) {
       const foe = nearest(seenHushed(s));
@@ -73,5 +82,25 @@
     return { steps, stop, said };
   }
 
-  return { SIGHT, bearing, seenHushed, targets, march };
+  // What a march towards (tx, ty) would do today, worked out on a copy, so nothing changes. Only
+  // dangers a commander can see are named. The anomalies' daytime moves aren't run on the copy.
+  function preview(s, map, c, tx, ty, most = 4) {
+    const copy = JSON.parse(JSON.stringify(s)), me = W.get(copy, c.id);
+    const path = [];
+    const res = march(copy, map, me, tx, ty, () => { path.push({ x: me.x, y: me.y }); return []; }, most);
+    const near = (p, list) => list.filter(o => path.concat([p]).some(q => M.steps(q, o) <= 2));
+    const eyes = s.commanders.filter(o => o.recruited && !o.lost && o.away === 0);
+    const known = A.presences(s).filter(a => ['scp173', 'scp682', 'scp096'].includes(a.kind) || (a.kind === 'scp106' && c.item === 'clapper'))
+      .filter(a => eyes.some(o => M.steps(o, a) <= SIGHT));
+    const ahead = { x: me.x, y: me.y };
+    return {
+      steps: res.steps, stop: res.stop, hours: c.time - me.time, stamina: c.stamina - me.stamina,
+      left: M.steps(me, { x: tx, y: ty }), dark: me.time <= 0, rough: path.some(p => M.TERRAIN[map.terrain(p.x, p.y)].extra > 0),
+      hushed: near(ahead, seenHushed(s)).reduce((n, h) => n + h.people, 0),
+      anomalies: near(ahead, known).map(a => a.name),
+      end: { x: me.x, y: me.y },
+    };
+  }
+
+  return { SIGHT, bearing, seenHushed, targets, march, preview };
 });
