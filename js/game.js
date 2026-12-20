@@ -137,6 +137,7 @@
     }
     const fresh = !spec.redraw;
     current = spec;
+    document.body.classList.toggle('manual', !!spec.manual);
     document.body.classList.toggle('in-view', !!spec.view);
     document.body.classList.toggle('doc', !spec.view);
     drawTitleArt(spec);
@@ -204,7 +205,12 @@
     page.classList.toggle('with-panel', on);
     page.hidden = !on && !(spec.paragraphs && spec.paragraphs.length);
     if (on) {
-      fig.innerHTML = Panels.svg(spec.panel, highContrast());
+      if (spec.shot) {
+        const image = document.createElement('img');
+        image.src = 'img/guide/' + spec.shot + '.jpg';
+        image.alt = '';
+        fig.replaceChildren(image);
+      } else fig.innerHTML = Panels.svg(spec.panel, highContrast());
       fig.setAttribute('role', 'img');
       fig.setAttribute('aria-label', spec.alt || '');
     } else { fig.replaceChildren(); fig.removeAttribute('role'); fig.removeAttribute('aria-label'); }
@@ -962,7 +968,6 @@
   }
 
   // ── How to Play ───────────────────────────────────────────
-  // How to Play: the written pages, then the commanders' jobs, seven to a page.
   function howToPages() {
     const lines = R.W.COMMANDERS.filter(c => c.job).map(c => c.short[0].toUpperCase() + c.short.slice(1) + ', ' + R.W.JOBS[c.job][0].toLowerCase() + ': ' + R.W.JOBS[c.job][1]);
     const out = [...GameText.HOW_TO], jobs = [];
@@ -973,15 +978,23 @@
   }
   function showHowTo(page, back, turned = false) {
     const HOW = howToPages();
-    const [title, paras] = HOW[page];
+    const [title, paras, shot] = HOW[page];
+    const previous = (page + HOW.length - 1) % HOW.length;
+    const picture = { panel: shot, shot, alt: 'Game screenshot: ' + title + '. ' + paras[0] };
+    const enlarge = () => show({
+      ...picture, title, plain: true, say: read,
+      choices: [{ id: 'back', label: 'Return to instructions', act: () => showHowTo(page, back, true) }],
+    });
     const pages = HOW.length, next = (page + 1) % pages;
     const read = title + '. ' + paras.join(' ');
     show({
-      title: 'How to Play: ' + title, paragraphs: paras, keepId: turned ? 'next' : null, say: read,
+      ...picture, manual: true, plain: true, title: 'How to Play: ' + title, paragraphs: paras, keepId: turned ? 'next' : null, say: read,
       status: 'Page ' + (page + 1) + ' of ' + pages,
       choices: [
-        { id: 'next', label: 'Next page: ' + HOW[next][0], act: () => showHowTo(next, back, true) },
-        { id: 'read', label: 'Read this page', act: () => speech.speak(read) },
+        { id: 'next', label: 'Next page', act: () => showHowTo(next, back, true) },
+        { id: 'previous', label: 'Previous', act: () => showHowTo(previous, back, true) },
+        ...(shot && game.graphics !== 'text' ? [{ id: 'zoom', label: 'Screenshot', act: enlarge }] : []),
+        { id: 'read', label: 'Read aloud', act: () => speech.speak(read) },
         { id: 'back', label: 'Back', act: back },
       ],
     });
