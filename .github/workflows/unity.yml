@@ -82,5 +82,6 @@ jobs:
           git add view3d
           if git diff --cached --quiet; then echo "No change to the build."; exit 0; fi
           git commit -m "Build the Unity view from ${GITHUB_SHA::7}"
-          git pull --rebase origin main
+          # Unity rewrites some project files while it builds; set those aside, never commit them.
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
