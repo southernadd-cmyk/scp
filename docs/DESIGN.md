@@ -226,7 +226,10 @@ The game's state and rules are plain JavaScript modules in the shell. Unity is t
 
 ### The Unity side
 
-- **Version:** Unity 6 LTS, with the Universal Render Pipeline and WebGL Build Support.
+- **Version:** Unity 6 LTS (6000.0.86f1), with the built-in render pipeline and one unlit vertex-colour shader, built for WebGL.
+- **Built on GitHub, not on a PC:** the development PC has no room for the Unity editor, so GitHub Actions builds the project with GameCI and commits the build to `view3d/`. Nothing is set up by hand in the editor: the build script makes the scene and the settings in code. See `unity/README.md`.
+- **No Unity audio at all:** the audio module isn't in the project, and "Disable Unity Audio" is set.
+- **Graphics setting:** Auto, High and Standard use the Unity view once it has loaded (High at the screen's full resolution, Standard at three quarters); Low uses the 2D picture; Words only draws nothing. The 2D picture also stands in while Unity loads, before the first build, and on devices without WebGL 2.
 - **Procedural graphics only:** no imported art. Terrain, trees, buildings, towers, sky, snow and the Quiet's greyness are generated from meshes and shaders at runtime. Map data comes from the shell on start-up, as one small JSON message.
 - **Audio off:** Unity's audio is disabled in Project Settings. Benny's guide warns that a Web Audio `AudioContext` can crash the hub's Electron desktop build, and Unity's WebGL audio uses Web Audio. The shell plays every sound through `<audio>` instead.
 - **Input off:** Unity never reads the keyboard. Its canvas never takes focus, so switch presses can't go missing inside it.
@@ -327,6 +330,6 @@ The no-fail combination ("Slow", "Brought home", "Lanternhold can fall: No") is 
 1. **Design and story:** this document and STORY.md, reviewed by you.
 2. **The HTML shell:** menus, Settings, pause, How to Play, the scanner, the hub bridge, speech and saves. It's playable as a shell with a placeholder 2D view, and has tests and audits.
 3. **The rules:** map generation, time, movement, the eight-direction view description, recruitment, battle, the enemy's night and the quest. Playable in text and speech only.
-4. **Unity:** a project with the procedural landscape renderer, the bridge and the WebGL build. This needs Unity 6 installed on this PC.
+4. **Unity:** a project with the procedural landscape renderer, the bridge and the WebGL build, built on GitHub (see `unity/README.md`).
 5. **The story content:** commanders, archive files, endings and the attribution page.
 6. **Hub listing:** the manifest and the Benny's catalogue entry, with the flags left false until a physical switch test.

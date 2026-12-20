@@ -64,3 +64,12 @@ test('every direction has a spoken description that names the direction', () => 
     assert.ok(words.length < 160, 'short enough to listen to: ' + words);
   }
 });
+
+test('the Unity build files are found whatever the compression', () => {
+  const View3D = require('../js/view3d.js');
+  assert.deepStrictEqual(View3D.pickFiles(['u.loader.js', 'u.data.unityweb', 'u.framework.js.unityweb', 'u.wasm.unityweb']),
+    { loader: 'u.loader.js', data: 'u.data.unityweb', framework: 'u.framework.js.unityweb', code: 'u.wasm.unityweb' });
+  assert.deepStrictEqual(View3D.pickFiles(['u.loader.js', 'u.data', 'u.framework.js', 'u.wasm']).code, 'u.wasm');
+  assert.strictEqual(View3D.pickFiles(['u.loader.js']), null);
+  assert.strictEqual(View3D.pickFiles([]), null);
+});

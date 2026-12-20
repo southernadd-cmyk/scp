@@ -1,7 +1,13 @@
 node_modules/
-/Unity/Library/
-/Unity/Temp/
-/Unity/Logs/
-/Unity/obj/
-/Unity/UserSettings/
 .DS_Store
+
+# Unity: generated on GitHub's build machine, never committed
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/UserSettings/
+unity/Assets/Scenes/
+unity/*.csproj
+unity/*.sln
+build/

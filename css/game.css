@@ -57,6 +57,11 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
 #stage { flex: 1; min-height: 0; display: flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
 #stage[hidden] { display: none; }
 #view { width: 100%; height: 100%; display: block; }
+#stage { position: relative; }
+/* The Unity view sits over the 2D one once it's ready. It takes no input. */
+#view3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#view3d.off { visibility: hidden; }
+#view3d[hidden], #view[hidden] { display: none; }
 #status { margin: 0; min-height: 1.4em; font-weight: 600; }
 
 /* Tablets: buttons at least 64 px tall (Benny's visual rules). */

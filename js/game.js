@@ -192,17 +192,31 @@
   const me = () => R.W.get(campaign, campaign.current);
   function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
 
+  // Graphics: Auto, High and Standard use the Unity view once it has loaded; Low uses the 2D picture;
+  // Words only draws nothing. The 2D picture is also the stand-in while Unity loads or if it can't run.
+  const view3d = View3D.create($('view3d'), {
+    onReady() { if (current && current.view) drawView(); },
+    onFail() { $('view3d').hidden = true; $('view3d').classList.add('off'); $('view').hidden = false; if (current && current.view) drawView(); },
+  });
+  const unityRatio = () => game.graphics === 'high' ? Math.min(2, window.devicePixelRatio || 1) : game.graphics === 'standard' ? 0.75 : 1;
   function drawView() {
     if (!campaign || game.graphics === 'text') return;
+    const c = me();
+    const view = {
+      features: R.D.viewFeatures(campaign, mapFor(), c),
+      hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
+    };
+    const use3d = game.graphics !== 'low' && !view3d.failed;
+    if (use3d) { view3d.load(unityRatio()); view3d.setPixelRatio(unityRatio()); view3d.show(view); }
+    const on3d = use3d && view3d.ready;
+    $('view3d').classList.toggle('off', !on3d);
+    $('view').hidden = on3d;
+    if (on3d) return;
     const canvas = $('view'), stage = $('stage');
     const scale = { low: 0.5, standard: 0.75, high: 1, auto: Math.min(1, window.devicePixelRatio || 1) }[game.graphics] || 1;
     canvas.width = Math.max(320, Math.round(stage.clientWidth * scale));
     canvas.height = Math.max(160, Math.round(stage.clientHeight * scale));
-    const c = me();
-    View2D.draw(canvas, {
-      features: R.D.viewFeatures(campaign, mapFor(), c),
-      hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
-    });
+    View2D.draw(canvas, view);
   }
   function dayLine(c = me()) {
     return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.';
