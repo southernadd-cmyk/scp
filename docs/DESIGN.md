@@ -116,7 +116,7 @@ Battles are fought at night, at every square where the coalition and the Hushed 
 
 ### The loose anomalies
 
-Each anomaly uses a different part of the game, so meeting one is a puzzle rather than just a dice roll. They're all turn-based, with no reaction timing. Every warning is in the spoken view description as well as the picture.
+Each anomaly uses a different part of the game, so meeting one is a puzzle rather than just a dice roll. They're all turn-based, with no reaction timing. Every warning is in the spoken view description as well as the picture, and whatever an anomaly does by day is written on the status line as well as spoken. Before night, if anyone is in danger from an anomaly tonight, the game always asks first and says why, even with "Ask before night" off.
 
 **SCP-173 (watching)**
 - **What it does:** it moves only when no commander within three squares is facing it. At night it always moves, up to three squares, towards the nearest commander.
@@ -139,7 +139,7 @@ Each anomaly uses a different part of the game, so meeting one is a puzzle rathe
 
 **SCP-106 (the hunter)**
 - **When it acts:** only at night. It moves through anything, walls and strongholds included.
-- **Who it hunts:** it heads for whoever carries the Clapper, five squares a night. Ren has to keep moving and use sites with deep cells (marked in the view) to break its trail for a night.
+- **Who it hunts:** it heads for whoever carries the Clapper, five squares a night (four in the story campaign). Ren has to keep moving and use places with deep cells (named in the view) to break its trail. Deep cells are at Lanternhold, Site Corran, Hethel Sanatorium and the Kestrel, Rime, Merrow and Black Tarn outposts. When its trail breaks, or after it takes someone, it sinks and comes up again at least 24 squares away.
 - **A commander it reaches is "taken":**
   - they vanish for two to four days, then reappear on a random square with no stamina;
   - their unit is left where it was, with no one leading it;
@@ -163,7 +163,7 @@ It's never recruited, and the player never controls it. It has its own goal: cur
   - **Point it at the Hushed nearest Lanternhold:** it heads there instead, which is useful in a crisis.
   - **Ask it to leave this valley alone:** its regard falls, and it goes back to the sanatorium for three days.
   - **Walk on.**
-- **First meeting:** the first time a commander reaches it, the file "The Physician's Offer" is read aloud, so the player understands the bargain before making it.
+- **First meeting:** the first time a commander reaches it or speaks to it, the file "The Physician's Offer" is read aloud, so the player understands the bargain before making it.
 - **Fair warning:** whenever it's within two squares of a commander, the view description says so ("The physician is one square east. Your resolve is low; it will notice.").
 
 **SCP-3008 (the endless store)**

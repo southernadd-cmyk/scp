@@ -4,7 +4,6 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const FACINGS = View2D.FACINGS;
 
   // ── Saves and preferences ─────────────────────────────────
   const store = GameStore.createStore(GameStore.profileFrom(location.search, window), localStorage);
@@ -27,7 +26,7 @@
 
   let campaign = store.read('campaign');
   if (!validCampaign(campaign)) campaign = null;
-  function validCampaign(c) { return !!c && c.v === 1 && Number.isInteger(c.day) && Number.isInteger(c.facing) && c.facing >= 0 && c.facing < 8; }
+  function validCampaign(c) { return !!c && c.v === 3 && Number.isInteger(c.day) && Array.isArray(c.commanders) && Array.isArray(c.hushed) && !!c.garrisons && !!c.scp; }
   function saveCampaign() { if (campaign) store.write('campaign', campaign); }
 
   // ── Display: the hub's settings are the starting point; a choice made here wins ──
@@ -129,7 +128,7 @@
   // ── Main menu ─────────────────────────────────────────────
   function showMain(keepId = null) {
     const choices = [{ id: 'new', label: 'New game', act: () => campaign ? confirmReplace() : showNewGame() }];
-    if (campaign) choices.push({ id: 'continue', label: 'Continue', speak: 'Continue, day ' + campaign.day, act: () => showView() });
+    if (campaign && !campaign.over) choices.push({ id: 'continue', label: 'Continue', speak: 'Continue, day ' + campaign.day, act: () => showView() });
     choices.push(
       { id: 'howto', label: 'How to Play', act: () => showHowTo(0, () => showMain('howto')) },
       { id: 'settings', label: 'Settings', act: () => showSettings(() => showMain('settings')) },
@@ -168,7 +167,7 @@
   }
 
   function startCampaign(mode) {
-    campaign = { v: 1, mode, seed: (Math.random() * 2 ** 31) >>> 0, day: 1, hour: 0, facing: 0 };
+    campaign = ReachWorld.create((Math.random() * 2 ** 31) >>> 0, mode);
     saveCampaign();
     showPrologue(0);
   }
@@ -188,57 +187,212 @@
   }
 
   // ── The view: where play happens ──────────────────────────
-  function viewWords() { return View2D.describe(campaign.seed, campaign.facing); }
+  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies };
+  let map = null;
+  const me = () => R.W.get(campaign, campaign.current);
+  function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
+
   function drawView() {
     if (!campaign || game.graphics === 'text') return;
     const canvas = $('view'), stage = $('stage');
     const scale = { low: 0.5, standard: 0.75, high: 1, auto: Math.min(1, window.devicePixelRatio || 1) }[game.graphics] || 1;
     canvas.width = Math.max(320, Math.round(stage.clientWidth * scale));
     canvas.height = Math.max(160, Math.round(stage.clientHeight * scale));
-    View2D.draw(canvas, { seed: campaign.seed, facing: campaign.facing, hour: campaign.hour + 2, quiet: 0.35, contrast: highContrast() });
+    const c = me();
+    View2D.draw(canvas, {
+      features: R.D.viewFeatures(campaign, mapFor(), c),
+      hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
+    });
   }
-  function dayLine() { return 'Day ' + campaign.day + '. ' + (8 - campaign.hour) + ' hours of daylight left.'; }
+  function dayLine(c = me()) {
+    return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.';
+  }
+  // If the current commander can't be given orders any more, hand over to someone who can.
+  function ensureCurrent() {
+    if (R.W.controllable(campaign, me())) return true;
+    const next = campaign.commanders.find(c => R.W.controllable(campaign, c));
+    if (!next) return false;
+    campaign.current = next.id; return true;
+  }
 
-  function showView(keepId = null, say = null, redraw = false) {
-    const words = viewWords();
+  function showView(keepId = null, say = null, redraw = false, note = '') {
+    if (campaign.over) { showEnd(); return; }
+    ensureCurrent();
+    const c = me(), m = mapFor(), words = R.D.view(campaign, m, c);
+    const title = R.W.info(c.id).short + ', ' + R.D.whereIs(m, c.x, c.y);
     show({
-      title: 'The Reach, day ' + campaign.day, view: true, keepId, redraw, focusId: redraw ? keepId : null,
-      paragraphs: [words, { text: 'Early build: the valley and its rules come next. Turning works; the other choices say what they will do.', className: 'note' }],
-      status: dayLine(),
-      say: say !== null ? say : redraw ? null : 'Day ' + campaign.day + '. ' + words,
+      title, view: true, keepId, redraw, focusId: redraw ? keepId : null,
+      paragraphs: [words],
+      status: note || dayLine(c),
+      say: say !== null ? say : redraw ? null : title + '. ' + words,
       choices: [
-        { id: 'move', label: 'Move ahead', act: () => status('Moving ahead arrives with the game rules in the next build.') },
+        { id: 'move', label: 'Move ahead', act: moveAhead },
         { id: 'right', label: 'Turn right', act: () => turn(1) },
         { id: 'left', label: 'Turn left', act: () => turn(-1) },
         { id: 'actions', label: 'Actions', act: () => showActions() },
-        { id: 'commanders', label: 'Commanders', act: () => status('The commanders list arrives with the game rules in the next build.') },
+        { id: 'commanders', label: 'Commanders', act: () => showCommanders(0) },
         { id: 'night', label: 'Night', act: () => askNight() },
         { id: 'pause', label: 'Pause', act: () => showPause() },
       ],
     });
   }
-  function turn(by) {
-    campaign.facing = (campaign.facing + by + 8) % 8;
+  function turn(by, sure = false) {
+    const c = me(), to = (c.facing + by + 8) % 8, id = by > 0 ? 'right' : 'left';
+    const warn = !sure && R.A.turnWarning(campaign, c, to);
+    if (warn) {
+      const q = warn + ' Turn anyway?';
+      show({
+        title: 'Turn ' + (by > 0 ? 'right' : 'left') + '?', view: true, paragraphs: [q], say: q, status: dayLine(c),
+        choices: [
+          { id: 'stay', label: 'Don\'t turn', act: () => showView(id) },
+          { id: 'turn', label: 'Turn anyway', act: () => turn(by, true) },
+        ],
+      });
+      return;
+    }
+    c.facing = to;
+    const said = afterAct();
+    if (checkEndNow()) return;
+    showView(id, [R.D.view(campaign, mapFor(), c), ...said].join(' '), !sure, said.join(' '));
+  }
+  // After anything done by day, the anomalies get their turn. Returns sentences to say.
+  function afterAct() {
+    const said = R.A.day(campaign, mapFor());
+    const met = R.A.meet(campaign, me());
+    if (met) { const f = R.F.get(met); said.push('You have found the physician. ' + f.title + '. ' + f.text); }
     saveCampaign();
-    showView(by > 0 ? 'right' : 'left', viewWords(), true);
+    return said;
+  }
+  function moveAhead() {
+    const c = me(), res = R.W.move(campaign, mapFor(), c);
+    if (!res.ok) { status(R.D.BLOCK_WORDS[res.block] || 'You can\'t go that way.'); return; }
+    const said = afterAct();
+    if (checkEndNow()) return;
+    showView('move', [R.D.whereIs(mapFor(), c.x, c.y) + '. ' + R.D.view(campaign, mapFor(), c), ...said].join(' '), true, said.join(' '));
+  }
+  // Ren reaching the bell, or the Undercroft being taken, ends the game at once.
+  function checkEndNow() {
+    const end = R.N.checkEnd(campaign);
+    if (!end) return false;
+    campaign.over = end; saveCampaign(); showEnd(); return true;
   }
 
-  function showActions(keepId = null) {
+  // Actions that apply here and now. Anything that can't be done isn't listed.
+  function showActions(keepId = null, say = null, redraw = false) {
+    const c = me(), m = mapFor(), W = R.W;
+    const done = (text, id) => { saveCampaign(); showActions(id, text, true); };
+    const choices = [
+      { id: 'hear', label: 'Hear the view', act: () => speech.speak(R.D.viewLong(campaign, m, c)) },
+      { id: 'status', label: 'Status', act: () => speech.speak(R.D.status(campaign, m, c)) },
+    ];
+    if (!c.hidden) choices.push({ id: 'search', label: 'Search', act: () => done(R.D.findWords(campaign, W.search(campaign, c), c), 'search') });
+    for (const t of W.recruitable(campaign, c)) {
+      choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => {
+        W.recruit(campaign, c, t.id);
+        done(W.info(t.id).name + ' joins you, with ' + R.D.people(t.agents + t.security) + ' people.', 'back');
+      } });
+    }
+    if (W.canRaise(campaign, c)) choices.push({ id: 'raise', label: 'Raise troops', speak: 'Raise 100 security from the garrison', act: () => { const r = W.raise(campaign, c); done('100 security from ' + r.place.name + ' join ' + W.info(c.id).short + '.', 'raise'); } });
+    if (W.canGuard(campaign, c)) choices.push({ id: 'guard', label: 'Post guard', speak: 'Leave 100 security on guard here', act: () => { const r = W.guard(campaign, c); done('100 security stay on guard at ' + r.place.name + '.', 'guard'); } });
+    if (!W.attackBlock(campaign, m, c)) choices.push({ id: 'attack', label: 'Attack', speak: 'Attack the Hushed ahead. The battle is fought tonight.', act: () => {
+      const lizard = W.scpAt(campaign, W.ahead(c).x, W.ahead(c).y) === 'scp682';
+      W.attack(campaign, m, c);
+      const said = afterAct();
+      const t = [W.info(c.id).short + (lizard ? ' moves out onto the ice towards SCP-682. They will face it tonight.' : ' moves in on the Hushed. The battle will be fought tonight.'), ...said].join(' ');
+      showView('actions', t, false, t);
+    } });
+    const A = R.A;
+    if (A.canRecontain(campaign, c)) choices.push({ id: 'recontain', label: 'Recontain', speak: 'Recontain the sculpture. It takes the rest of the day.', act: () => { const t = A.recontain(campaign, c); saveCampaign(); showView('actions', t, false, t); } });
+    if (A.metPhysician(campaign, c)) choices.push({ id: 'physician', label: 'Speak with the physician', act: () => showPhysician() });
+    if (A.can999(campaign, c)) choices.push({ id: 'take999', label: 'Take SCP-999 along', act: () => { A.take999(campaign, c); done('SCP-999 bounds over to ' + W.info(c.id).short + ', delighted. It will keep their spirits up.', 'back'); } });
+    for (const o of A.pass999To(campaign, c)) choices.push({ id: 'pass-' + o.id, label: 'Pass SCP-999 to ' + W.info(o.id).short, act: () => { A.pass999(campaign, c, o.id); done('SCP-999 goes happily to ' + W.info(o.id).short + '.', 'back'); } });
+    if (A.doorHere(c) && !c.hidden) choices.push({ id: 'store', label: 'Enter the store', speak: 'Enter the endless store. One hour to any other door.', act: () => showStore() });
+    if (W.canHide(c)) choices.push({ id: 'hide', label: 'Hide', act: () => { W.hide(c, true); done(W.info(c.id).short + ' is hidden. The Hushed will pass by.', 'unhide'); } });
+    if (c.hidden) choices.push({ id: 'unhide', label: 'Come out of hiding', act: () => { W.hide(c, false); done('Out of hiding.', 'hide'); } });
+    choices.push({ id: 'back', label: 'Back', act: () => showView('actions') });
     show({
-      title: 'Actions', view: true, keepId,
-      paragraphs: [viewWords()], status: dayLine(),
+      title: 'Actions: ' + W.info(c.id).short, view: true, keepId, redraw, focusId: redraw ? keepId : null,
+      paragraphs: [R.D.status(campaign, m, c)], status: say || dayLine(c), say,
+      choices,
+    });
+  }
+
+  // Commanders, five to a page, nearest first. Choosing one takes control of them.
+  function showCommanders(page = 0, keepId = null) {
+    const c = me(), m = mapFor();
+    const list = campaign.commanders.filter(o => o.recruited && !o.lost && o.id !== c.id)
+      .sort((a, b) => R.M.steps(a, c) - R.M.steps(b, c));
+    const size = 5, pages = Math.max(1, Math.ceil(list.length / size)), p = Math.min(page, pages - 1);
+    const choices = list.slice(p * size, p * size + size).map(o => {
+      const ok = R.W.controllable(campaign, o);
+      return { id: 'c-' + o.id, label: R.W.info(o.id).short + (o.time > 0 ? '' : ' (day done)'), speak: R.D.rosterLine(campaign, m, o) + (ok ? '' : ' Without Mara, they can\'t be given orders.'), act: () => {
+        if (!ok) { status(R.W.info(o.id).short + ' can\'t be given orders without Mara.'); return; }
+        campaign.current = o.id; saveCampaign(); showView();
+      } };
+    });
+    if (pages > 1) choices.push({ id: 'more', label: 'More commanders', speak: 'More commanders, page ' + ((p + 1) % pages + 1) + ' of ' + pages, act: () => showCommanders((p + 1) % pages, 'more') });
+    choices.push({ id: 'back', label: 'Back', act: () => showView('commanders') });
+    const intro = list.length ? 'Choose who to command. Now: ' + R.W.info(c.id).short + '.' : 'No one else is with you yet. Recruit commanders by reaching them in person.';
+    show({ title: 'Commanders', paragraphs: [intro], keepId, say: intro, status: pages > 1 ? 'Page ' + (p + 1) + ' of ' + pages : '', choices });
+  }
+
+  // SCP-049: speaking to it. The safe "walk on" is listed last, as the way back.
+  function showPhysician() {
+    const A = R.A, c = me();
+    const reply = text => { saveCampaign(); showView('actions', text, false, text); };
+    // The first time, its letter is read before anything is asked.
+    const met = A.meet(campaign, c), letter = met && R.F.get(met);
+    if (met) saveCampaign();
+    const q = (letter ? letter.title + '. ' + letter.text + ' ' : '') + 'The physician waits, hands folded. Where should it work?';
+    show({
+      title: 'The physician', view: true, paragraphs: [q], say: q, status: dayLine(c),
       choices: [
-        { id: 'hear', label: 'Hear the view', act: () => speech.speak(viewWords()) },
-        { id: 'status', label: 'Status', act: () => speech.speak(dayLine() + ' The Quiet is light here.') },
-        { id: 'back', label: 'Back', act: () => showView('actions') },
+        { id: 'north', label: 'Point it north', speak: 'Point it north, to the strongest Quiet', act: () => reply(A.speak049(campaign, 'north')) },
+        { id: 'south', label: 'Point it at the Hushed near Lanternhold', act: () => reply(A.speak049(campaign, 'south')) },
+        { id: 'leave', label: 'Ask it to leave the valley alone', act: () => reply(A.speak049(campaign, 'leave')) },
+        { id: 'walk', label: 'Walk on', act: () => reply(A.speak049(campaign, 'walk')) },
       ],
     });
   }
 
-  // Night ends everyone's day. Ask first while there's daylight left, safe choice first.
+  // SCP-3008: any other door, in an hour. With less than an hour of daylight, warn first.
+  function showStore() {
+    const A = R.A, c = me();
+    const exits = A.storeExits(c);
+    const late = A.storeAtNight(c);
+    const go = id => {
+      const t = A.useStore(campaign, mapFor(), c, id, R.M.rng(campaign.seed + campaign.day * 7 + c.time));
+      const said = afterAct();
+      if (checkEndNow()) return;
+      const all = [t, ...said].join(' ');
+      showView('actions', all, false, all);
+    };
+    if (late) {
+      const q = 'Less than an hour of daylight is left. You would still be inside the store at nightfall, when the staff come out.' + (c.kit === 'light' ? ' The light kit might get you out.' : ' Without a light kit, you would be lost.');
+      show({
+        title: 'The store at nightfall', view: true, paragraphs: [q], say: q, status: dayLine(c),
+        choices: [
+          { id: 'back', label: 'Stay outside', act: () => showActions('store') },
+          { id: 'enter', label: 'Go in anyway', act: () => go(exits[0].id) },
+        ],
+      });
+      return;
+    }
+    const q = 'Doors open onto the endless store. Which door will you come out of?';
+    show({
+      title: 'The endless store', view: true, paragraphs: [q], say: q, status: dayLine(c),
+      choices: [...exits.map(p => ({ id: 'door-' + p.id, label: p.name[0].toUpperCase() + p.name.slice(1), act: () => go(p.id) })),
+        { id: 'back', label: 'Back', act: () => showActions('store') }],
+    });
+  }
+
+  // Night ends everyone's day. Ask first while someone still has more than half their day left.
   function askNight() {
-    if (!game.askNight) { night(); return; }
-    const q = 'End the day? Your commanders still have ' + (8 - campaign.hour) + ' hours of daylight.';
+    const fresh = campaign.commanders.filter(c => R.W.controllable(campaign, c) && c.time > R.W.DAY / 2 && !c.hidden);
+    const danger = R.A.nightWarnings(campaign);
+    if (!danger.length && (!game.askNight || !fresh.length)) { night(); return; }
+    const names = fresh.slice(0, 3).map(c => R.W.info(c.id).short).join(', ') + (fresh.length > 3 ? ' and ' + (fresh.length - 3) + ' more' : '');
+    const q = [...danger, 'End the day?', fresh.length ? names + ' still ' + (fresh.length === 1 ? 'has' : 'have') + ' more than half the day left.' : ''].filter(Boolean).join(' ');
     show({
       title: 'End the day?', view: true, paragraphs: [q], say: q, status: dayLine(),
       choices: [
@@ -248,15 +402,46 @@
     });
   }
   function night() {
-    campaign.day++; campaign.hour = 0; saveCampaign();
-    const report = 'Dawn of day ' + campaign.day + '. The Hushed did not reach you in the night. Nothing else stirs yet: the enemy arrives with the game rules.';
+    const events = R.N.night(campaign, mapFor());
+    ensureCurrent();
+    saveCampaign();
+    showReport(R.D.reportPages(campaign, mapFor(), events), 0);
+  }
+  function showReport(pages, i) {
+    const last = i === pages.length - 1;
+    const text = pages[i];
     show({
-      title: 'Dawn report', view: true, paragraphs: [report], say: report, status: dayLine(),
+      title: 'Dawn, day ' + campaign.day, view: !campaign.over, paragraphs: [text], say: (i === 0 ? 'Dawn report. ' : '') + text,
+      status: 'Report ' + (i + 1) + ' of ' + pages.length,
       choices: [
-        { id: 'continue', label: 'Continue', act: () => showView() },
-        { id: 'again', label: 'Hear it again', act: () => speech.speak(report) },
+        { id: 'next', label: last ? (campaign.over ? 'Continue' : 'Back to the day') : 'Next', act: () => last ? showView() : showReport(pages, i + 1) },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(text) },
       ],
     });
+  }
+
+  function showEnd(i = 0) {
+    const pages = R.D.endPages(campaign), text = pages[i], last = i === pages.length - 1;
+    const won = campaign.over.result === 'won';
+    show({
+      title: won ? 'The bell' : 'The Long Quiet', paragraphs: [text], say: text, status: 'Page ' + (i + 1) + ' of ' + pages.length,
+      choices: [
+        { id: 'next', label: last ? 'Main menu' : 'Next', act: () => last ? showMain('new') : showEnd(i + 1) },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(text) },
+      ],
+    });
+  }
+
+  // Files found, five to a page; choosing one reads it.
+  function showFiles(page = 0, keepId = null) {
+    const ids = campaign.files, size = 5, pages = Math.max(1, Math.ceil(ids.length / size)), p = Math.min(page, pages - 1);
+    const choices = ids.slice(p * size, p * size + size).map(id => {
+      const f = R.F.get(id);
+      return { id: 'f-' + id, label: f.title, act: () => { $('status').textContent = f.text; speech.speak(f.title + '. ' + f.text); } };
+    });
+    if (pages > 1) choices.push({ id: 'more', label: 'More files', act: () => showFiles((p + 1) % pages, 'more') });
+    choices.push({ id: 'back', label: 'Back', act: () => showPause('files') });
+    show({ title: 'Files', paragraphs: [ids.length + ' of ' + R.F.FILES.length + ' archive files found. Choose one to hear it.'], keepId, choices });
   }
 
   // ── Pause: Continue, Settings, I Need Help, How to Play, Main menu, Exit Game ──
@@ -267,6 +452,7 @@
         { id: 'continue', label: 'Continue', act: () => showView('pause') },
         { id: 'settings', label: 'Settings', act: () => showSettings(() => showPause('settings')) },
         { id: 'help', label: 'I Need Help', act: needHelp },
+        { id: 'files', label: 'Files', speak: 'Archive files, ' + campaign.files.length + ' found', act: () => showFiles() },
         { id: 'howto', label: 'How to Play', act: () => showHowTo(0, () => showPause('howto')) },
         { id: 'main', label: 'Main menu', speak: 'Main menu. Your game is saved.', act: () => showMain('continue') },
         { id: 'exit', label: 'Exit Game', act: exitGame },

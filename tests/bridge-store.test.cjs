@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const { profileFrom, keyFor, createStore } = require('../js/store.js');
 const { applySettings, readDisplay, SCAN, VOICE } = require('../js/hub.js');
 const { defaultPrefs } = require('../js/scan-core.js');
-const View2D = require('../js/view2d.js');
+const ReachMap = require('../js/rules/map.js');
+const ReachWorld = require('../js/rules/world.js');
+const ReachWords = require('../js/rules/describe.js');
 
 const ID = '0123456789abcdef0123456789abcdef';
 function win(parentPath, sameOrigin = true) {
@@ -54,9 +56,11 @@ test('hub display settings are read, unknown highlight colours dropped', () => {
 });
 
 test('every direction has a spoken description that names the direction', () => {
+  const s = ReachWorld.create(12345, 'full'), map = ReachMap.generate(12345), c = ReachWorld.get(s, 'mara');
   for (let f = 0; f < 8; f++) {
-    const words = View2D.describe(12345, f);
-    assert.match(words, new RegExp('^Facing ' + View2D.FACINGS[f] + '\\. '));
-    assert.ok(words.length < 120, 'short enough to listen to: ' + words);
+    c.facing = f;
+    const words = ReachWords.view(s, map, c);
+    assert.match(words, new RegExp('^Facing ' + ReachMap.FACINGS[f] + '\\. '));
+    assert.ok(words.length < 160, 'short enough to listen to: ' + words);
   }
 });

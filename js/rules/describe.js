@@ -1,0 +1,213 @@
+// Everything the rules say in words: the view, where someone is, their status, and the dawn
+// report. The same features feed the picture, so the words and the picture always agree.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./map.js'), require('./world.js'), require('./files.js'), require('./anomalies.js'));
+  else root.ReachWords = factory(root.ReachMap, root.ReachWorld, root.ReachFiles, root.ReachAnomalies);
+})(typeof self !== 'undefined' ? self : this, function (M, W, F, A) {
+  'use strict';
+
+  const DIR_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const KIND_WORDS = { site: 'a site', outpost: 'an outpost', dam: 'a dam', mast: 'a relay mast', tower: 'a watchtower', chapel: 'a chapel', village: 'a ruined village', sanatorium: 'a sanatorium', depot: 'a rail depot', observatory: 'an observatory', warehouse: 'a warehouse', stones: 'standing stones' };
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  const hours = t => { const h = t / 2; return h === 1 ? '1 hour' : (Number.isInteger(h) ? h : Math.floor(h) + ' and a half') + ' hours'; };
+  const people = n => n >= 1000 ? 'over a thousand' : 'about ' + (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
+
+  // The squares in view: up to six ahead and five to each side, about 130 degrees wide.
+  // Each feature: {kind, dist (squares), x (-1 left to 1 right), place?, hushed?}
+  function viewFeatures(s, map, c) {
+    const fwd = M.DIRS[c.facing], right = M.DIRS[(c.facing + 2) % 8];
+    const out = [];
+    for (let f = 1; f <= 6; f++) {
+      for (let l = -5; l <= 5; l++) {
+        const ang = Math.atan2(l, f);
+        if (Math.abs(ang) > 1.13) continue;
+        const x = c.x + fwd[0] * f + right[0] * l, y = c.y + fwd[1] * f + right[1] * l;
+        const dist = Math.hypot(f, l), sx = ang / 1.13;
+        const t = map.terrain(x, y), p = map.place(x, y);
+        if (t !== 'moor') out.push({ kind: t, dist, x: sx });
+        if (p) out.push({ kind: p.kind, dist, x: sx, place: p.id, held: s.garrisons[p.id] ? s.garrisons[p.id].holder : null });
+        const h = W.hushedOn(s, x, y);
+        if (h.length && dist <= 4) out.push({ kind: 'hushed', dist, x: sx, people: h.reduce((a, b) => a + b.people, 0) });
+        for (const p of A.presences(s)) if (p.x === x && p.y === y && dist <= (p.near || 6)) out.push({ kind: p.kind, dist, x: sx, name: p.name });
+      }
+    }
+    return out.sort((a, b) => b.dist - a.dist);
+  }
+
+  function placeName(id) { return W.placeById(id).name; }
+
+  // "at Kestrel outpost", or "in pine forest, two squares south of Kestrel outpost"
+  function whereIs(map, x, y) {
+    const p = map.place(x, y);
+    if (p) return 'at ' + p.name;
+    const t = M.TERRAIN[map.terrain(x, y)].name;
+    let best = null;
+    for (const q of M.PLACES) { const d = M.steps(q, { x, y }); if (d <= 6 && (!best || d < best.d)) best = { q, d }; }
+    const on = t === 'open moor' ? 'on open moor' : t === 'a frozen lake' ? 'on a frozen lake' : 'in ' + t;
+    if (!best) return on;
+    const dx = Math.sign(x - best.q.x), dy = Math.sign(y - best.q.y);
+    const dir = DIR_WORDS[M.DIRS.findIndex(([a, b]) => a === dx && b === dy)];
+    return on + ', ' + (best.d === 1 ? 'next to' : best.d + ' squares ' + dir + ' of') + ' ' + best.q.name;
+  }
+
+  // The short line for the view, spoken on arrival and after turning.
+  function view(s, map, c) {
+    const parts = ['Facing ' + DIR_WORDS[c.facing] + '.'];
+    const fwd = M.DIRS[c.facing];
+    // What's straight ahead: the first thing that isn't open moor, up to three squares.
+    let ahead = null;
+    for (let i = 1; i <= 3 && !ahead; i++) {
+      const x = c.x + fwd[0] * i, y = c.y + fwd[1] * i, p = map.place(x, y), t = map.terrain(x, y);
+      if (p) ahead = { text: p.name + (s.garrisons[p.id] && s.garrisons[p.id].holder === 'hushed' ? ', held by the Hushed' : ''), i };
+      else if (t !== 'moor') ahead = { text: M.TERRAIN[t].name, i };
+    }
+    parts.push(ahead ? 'Ahead, ' + (ahead.i === 1 ? '' : ahead.i + ' squares: ') + ahead.text + '.' : 'Open moor ahead.');
+    // The nearest other place in view.
+    const seen = viewFeatures(s, map, c).filter(f => f.place && !(ahead && ahead.text.startsWith(placeName(f.place))));
+    seen.sort((a, b) => a.dist - b.dist);
+    if (seen[0]) parts.push('Further off, ' + placeName(seen[0].place) + '.');
+    const front = inFront(s, c);
+    if (front) parts.push(front);
+    parts.push(...A.warnings(s, map, c));
+    return parts.join(' ');
+  }
+
+  // Who stands on the square ahead.
+  function inFront(s, c) {
+    const a = W.ahead(c), h = W.hushedOn(s, a.x, a.y);
+    const bits = [];
+    if (h.length) bits.push('Hushed, ' + people(h.reduce((x, y) => x + y.people, 0)));
+    for (const o of s.commanders) if (o.x === a.x && o.y === a.y && !o.lost && o.away === 0 && !o.hidden) bits.push(W.info(o.id).short + (o.recruited ? '' : ', not yet with you'));
+    return bits.length ? 'In front: ' + bits.join('; ') + '.' : '';
+  }
+
+  // The long version, for "Hear the view".
+  function viewLong(s, map, c) {
+    const fs = viewFeatures(s, map, c).slice().sort((a, b) => a.dist - b.dist);
+    const named = [], seen = new Set();
+    for (const f of fs) {
+      const label = f.name ? f.name : f.place ? placeName(f.place) : f.kind === 'hushed' ? 'Hushed, ' + people(f.people) : M.TERRAIN[f.kind] ? M.TERRAIN[f.kind].name : null;
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      const side = f.x < -0.35 ? ' to the left' : f.x > 0.35 ? ' to the right' : '';
+      named.push(label + ' ' + (f.dist < 1.6 ? 'close by' : f.dist < 3.5 ? 'a little way off' : 'far off') + side);
+      if (named.length === 5) break;
+    }
+    const q = W.quiet(s, c.x, c.y);
+    return 'You are ' + whereIs(map, c.x, c.y) + '. ' + view(s, map, c) + (named.length ? ' In view: ' + named.join('; ') + '.' : '') + ' The Quiet is ' + W.quietWord(q) + ' here.';
+  }
+
+  const STAMINA_WORDS = ['spent', 'exhausted', 'very tired', 'tired', 'weary', 'fresh', 'very fresh', 'full of energy'];
+  const staminaWord = n => n <= 0 ? 'spent, and can\'t go on today' : STAMINA_WORDS[Math.min(7, Math.floor(n / 12.6))];
+
+  function troops(c) {
+    const t = [];
+    if (c.agents > 0) t.push(people(c.agents) + ' field agents');
+    if (c.security > 0) t.push(people(c.security) + ' security');
+    return t.length ? t.join(' and ') : 'no one';
+  }
+
+  function status(s, map, c) {
+    const i = W.info(c.id);
+    const bits = [i.name + ', ' + whereIs(map, c.x, c.y) + '.'];
+    bits.push(c.time > 0 ? hours(c.time) + ' of daylight left.' : 'No daylight left today.');
+    bits.push(cap(staminaWord(c.stamina)) + '.');
+    if (i.immune) bits.push('The Quiet can\'t touch Ren.');
+    else bits.push('Resolve: ' + W.RESOLVE_WORDS[W.resolveStep(s, c)] + '. The Quiet is ' + W.quietWord(W.quiet(s, c.x, c.y)) + ' here.');
+    if (!i.immune) bits.push('Leads ' + troops(c) + '.');
+    if (c.item === 'clapper') bits.push('Carries the Clapper.');
+    if (c.vehicle) bits.push('Has a vehicle.');
+    if (c.kit) bits.push('Carries ' + A.KIT_WORDS[c.kit] + '.');
+    if (A.has999(s, c)) bits.push('SCP-999 is with them.');
+    if (c.hidden) bits.push('Hidden.');
+    if (W.enemyAt(s, c.x, c.y) && !i.immune) bits.push('Locked in battle with the Hushed.');
+    return bits.join(' ');
+  }
+
+  // For the Commanders list: short label and spoken line.
+  function rosterLine(s, map, c) {
+    const i = W.info(c.id);
+    const away = c.away > 0 ? ' Recovering at Lanternhold.' : '';
+    return i.name + ', ' + whereIs(map, c.x, c.y) + '. ' + (c.time > 0 ? hours(c.time) + ' left.' : 'Day done.') + away;
+  }
+
+  const BLOCK_WORDS = {
+    hidden: 'You are hiding. Come out of hiding first, under Actions.',
+    exhausted: 'Too exhausted to go on until dawn.',
+    night: 'No daylight left today. Choose Night, or another commander.',
+    perimeter: 'The Perimeter fence. The Reach ends here.',
+    scp173: 'The sculpture is right in front of you. Don\'t go any closer. With a security unit or a containment crate, choose Recontain under Actions.',
+    scp682: 'SCP-682 is ahead, on the ice. Only an attack goes in, and it takes five hundred people to drive it off.',
+    'enemy-ahead': 'The Hushed are ahead. To go in, choose Attack under Actions.',
+    locked: 'Locked in battle with the Hushed. Only at dawn can you pull back.',
+    resolve: 'Too lost to the Quiet to lead an attack.',
+    'no-enemy': 'There are no Hushed ahead to attack.',
+    engaged: 'Already in battle here.',
+    ren: 'Ren can\'t lead an attack.',
+  };
+
+  function findWords(s, res, c) {
+    switch (res.kind) {
+      case 'file': return 'Found an archive file: ' + F.title(res.file) + '. It\'s in Files, under Pause.';
+      case 'vehicle': return 'Found a working vehicle. ' + W.info(c.id).short + ' can move faster now.';
+      case 'vehicle-unused': return 'There is a vehicle here, but no use for it.';
+      case 'supplies': return 'Found a supply cache. Everyone eats and rests a little.';
+      case 'scp500': return 'Found a single dose of SCP-500. ' + W.info(c.id).short + ' is fully restored.';
+      case 'kit': return 'Found ' + A.KIT_WORDS[res.kit] + '. ' + ({ hood: 'It can contain SCP-096, if it ever comes for you.', light: 'It will see you through the endless store at night.', crate: 'It lets you recontain the sculpture without a security unit.' })[res.kit] + (res.old ? ' ' + cap(A.KIT_WORDS[res.old]) + ' is left here.' : '');
+      case 'cold': return 'A cold spot. It drains every bit of energy.';
+      case 'spare': return 'A forgotten timetable. Somehow, the day starts again: eight hours of daylight.';
+      case 'lost': return 'The hours slip away here. The day is over.';
+      case 'rumour': return 'A note pinned to a door: ' + W.info(res.who.id).name + ' was last seen near ' + W.placeById(W.info(res.who.id).home).name + '.';
+      case 'hidden': return 'You can\'t search while hiding.';
+      default: return 'Nothing to find here.';
+    }
+  }
+
+  // The dawn report, one page per event.
+  function reportPages(s, map, events) {
+    const pages = [];
+    for (const e of events) {
+      if (e.kind === 'battle') {
+        const where = e.place ? placeName(e.place) : null;
+        const who = e.who.length ? e.who.map(id => W.info(id).short).join(' and ') : 'the garrison';
+        let t = (where ? 'Battle at ' + where : 'Battle ' + whereIs(map, e.x, e.y)) + '. ' + cap(who) + ' fought the Hushed. ';
+        t += e.scattered ? cap(people(e.scattered)) + ' Hushed were scattered. ' : '';
+        t += e.lost ? 'Our side lost ' + people(e.lost) + '. ' : '';
+        t += e.result === 'won' ? (e.taken ? where + ' is ours again.' : 'The Hushed were driven off.')
+          : e.result === 'lost' ? (e.fell ? where + ' has fallen to the Hushed.' : 'Our side was beaten.')
+          : 'The battle goes on.';
+        for (const f of e.fates || []) {
+          const n = W.info(f.id).short;
+          if (f.lost) t += ' ' + n + ' is lost to the Quiet.';
+          else if (f.home) t += ' ' + n + ' was carried back to Lanternhold to recover.';
+          else t += ' ' + n + ' was pushed back' + (f.vehicle ? ', and the vehicle was lost.' : '.');
+        }
+        pages.push(t.trim());
+      } else if (e.kind === 'back') pages.push(e.taken ? W.info(e.id).short + ' has come back from wherever the old man took them. They are ' + whereIs(map, e.x, e.y) + ', exhausted.' : W.info(e.id).short + ' has recovered and is ready at Lanternhold.');
+      else if (e.kind === 'scp') pages.push(e.text);
+      else if (e.kind === 'quiet') pages.push('The night passed without a fight. The Hushed are moving.');
+      else if (e.kind === 'end') pages.push(e.result === 'won' ? 'It is over.' : 'The Reach is lost.');
+    }
+    const held = Object.values(s.garrisons).filter(g => g.holder === 'hushed').length;
+    pages.push('Day ' + s.day + '. The Hushed hold ' + held + ' of ' + Object.keys(s.garrisons).length + ' strongholds.');
+    return pages;
+  }
+
+  function endPages(s) {
+    const o = s.over, pages = [];
+    if (o.result === 'won') {
+      if (o.rang) pages.push('Ren fits the Clapper into the bell. For the first time in seventy years, it rings. The sound goes out across the whole valley, and the Quiet lifts. In the snow, the Hushed sit down and begin to remember their names.');
+      if (o.retaken) pages.push('The coalition has taken the Undercroft. The bell is sealed and silent again.' + (o.rang ? '' : ' The Quiet stops spreading, but it doesn\'t lift. People are still out there in it.'));
+    } else {
+      pages.push(o.why === 'lanternhold' ? 'Lanternhold has fallen. With it goes the last place in the Reach where anyone remembers why they were fighting.' : 'Mara and Ren are both lost to the Quiet. There is no one left to carry the Clapper, and no one left to command.');
+    }
+    const lost = s.commanders.filter(c => c.lost).map(c => W.info(c.id).short);
+    const retaken = Object.entries(s.garrisons).filter(([id, g]) => g.holder === 'coalition' && W.placeById(id).holder === 'hushed').length;
+    const treated = s.scp.s049.treated;
+    if (treated) pages.push('The physician treated ' + people(treated) + ' of the Hushed. They are calm and well, and they don\'t remember who they were before.');
+    pages.push('Days: ' + s.day + '. Lost: ' + (lost.length ? lost.join(', ') : 'no one') + '. Places retaken: ' + retaken + '. Hushed scattered and brought home: ' + people(s.scattered) + '. Files found: ' + s.files.length + ' of ' + F.FILES.length + '.');
+    return pages;
+  }
+
+  return { viewFeatures, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
+});
