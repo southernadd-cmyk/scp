@@ -4,7 +4,7 @@
   "private": true,
   "description": "A switch-accessible strategy game set in the world of the SCP Foundation.",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test \"tests/*.test.cjs\""
   },
   "license": "SEE LICENSE IN README.md"
 }
