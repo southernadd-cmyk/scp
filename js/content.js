@@ -36,7 +36,12 @@
     ]],
     ['About', [
       'SCP: Unremembered is an original game set in the world of the SCP Foundation. Every view is described in words, so you can play by listening, and the game saves as you go.',
-      'It draws on the SCP Wiki, licensed under Creative Commons Attribution-ShareAlike 3.0. The story and its text are shared under the same licence. Full credits are in the game\'s ATTRIBUTION file.',
+      'It draws on the SCP Wiki, licensed under Creative Commons Attribution-ShareAlike 3.0. The story and its text are shared under the same licence. Credits are on the next page.',
+    ]],
+    ['Credits', [
+      'The anomalies come from SCP Wiki articles, under CC BY-SA 3.0: SCP-173 by Moto42; SCP-096 by Dr Dan; SCP-682 by Dr Gears and Epic Phail Spy; SCP-106 by Dr Gears.',
+      'SCP-049 by Gabriel Jade, rewritten by djkaktus and Gabriel Jade; SCP-3008 by Mortos; SCP-999 by ProfSnider. Foundation logo by far2 and Aelanna. Sans Normalcy font by SYwaves (OFL).',
+      'Every credit, with links, is in the ATTRIBUTION file at github.com/southernadd-cmyk/scp.',
     ]],
   ];
 

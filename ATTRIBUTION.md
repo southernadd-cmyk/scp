@@ -31,7 +31,18 @@ From [Poly Haven](https://polyhaven.com/), released as [CC0](https://creativecom
 
 ## SCP articles
 
-The anomalies in the game are based on SCP Wiki articles, each by its own authors under CC BY-SA 3.0: SCP-173, SCP-096, SCP-682, SCP-106, SCP-049, SCP-3008 and SCP-999.
-Each article's authors and link will be listed here as the story content goes in.
+The anomalies in the game are based on these SCP Wiki articles, each licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Credits are as each article's Licensing / Citation box gives them. The game's descriptions, story and art are our own adaptations, shared under the same licence. No images, audio or other files from the articles are used.
+
+| Article | Authors |
+|---|---|
+| ["SCP-173"](https://scp-wiki.wikidot.com/scp-173) | Moto42 |
+| ["SCP-096"](https://scp-wiki.wikidot.com/scp-096) | Dr Dan |
+| ["SCP-682"](https://scp-wiki.wikidot.com/scp-682) | Dr Gears and Epic Phail Spy |
+| ["SCP-106"](https://scp-wiki.wikidot.com/scp-106) | Dr Gears |
+| ["SCP-049"](https://scp-wiki.wikidot.com/scp-049) | Gabriel Jade; rewritten by djkaktus and Gabriel Jade |
+| ["SCP-3008"](https://scp-wiki.wikidot.com/scp-3008) | Mortos |
+| ["SCP-999"](https://scp-wiki.wikidot.com/scp-999) | ProfSnider |
+
+"SCP" and the SCP Foundation setting come from the [SCP Wiki](https://scp-wiki.wikidot.com/), a collaborative work shared under the same licence.
 
 SCP-173's former image ("Untitled 2004" by Izumi Kato) is not under the wiki's licence and is not used: the game's SCP-173 is an original shape.

@@ -51,7 +51,7 @@ window.layoutAudit = async function () {
     await click('Back'); await click('Back'); await click('Main menu');
     await click('Settings'); measure('settings'); await click('Back');
     await click('How to Play'); measure('how to play 1');
-    for (let i = 2; i <= 12; i++) { await click('Next page'); measure('how to play ' + i); }
+    for (let i = 2; i <= 13; i++) { await click('Next page'); measure('how to play ' + i); }
     await click('Back');
     await click('Continue'); measure('view');
     await click('Actions'); measure('actions');
