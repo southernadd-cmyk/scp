@@ -6,22 +6,33 @@ using UnityEngine;
 
 namespace Unremembered
 {
-    // What the page sends, as JSON. These match ReachWords.viewFeatures in js/rules/describe.js.
+    // What the page sends, as JSON: see drawView in js/game.js and worldView in js/rules/describe.js.
     [Serializable]
-    public class Feature
+    public class Thing
     {
-        public string kind;   // moor terrain, a place kind, "hushed", or an anomaly such as "scp173"
-        public float dist;    // squares away
-        public float x;       // -1 (left edge of the view) to 1 (right edge)
+        public string kind;   // a place kind, "hushed", or an anomaly such as "scp173"
+        public int x, y;      // map square
+        public string held;   // for places: "hushed" if the Hushed hold it
+        public int people;    // for the Hushed: how many
+    }
+
+    [Serializable]
+    public class World
+    {
+        public int x, y, facing, radius;   // the player's square and facing (0 north, clockwise)
+        public string cells;               // terrain letters, row by row from the north-west corner
+        public Thing[] things;
     }
 
     [Serializable]
     public class ViewState
     {
-        public Feature[] features;
-        public float hour;     // 0 (dawn) to 8 (dusk)
-        public float quiet;    // 0 to 1
-        public bool contrast;  // high contrast
+        public World world;
+        public float hour;      // 0 (dawn) to 8 (dusk)
+        public float quiet;     // 0 to 1
+        public bool contrast;   // high contrast
+        public string quality;  // "high" or "standard"
+        public bool motion;     // false when motion is reduced
     }
 
     public class Bridge : MonoBehaviour
@@ -42,9 +53,9 @@ namespace Unremembered
             // Space and Enter belong to the switch scanner on the page.
             WebGLInput.captureAllKeyboardInput = false;
 #endif
-            // The scene is still between turns, so a low frame rate saves battery on tablets.
+            // Landscape sets the frame rate: smooth while the camera moves, calm while it's still.
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 15;
+            Application.targetFrameRate = 20;
             land = gameObject.AddComponent<Landscape>();
         }
 

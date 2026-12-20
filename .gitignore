@@ -8,6 +8,10 @@ unity/Logs/
 unity/obj/
 unity/UserSettings/
 unity/Assets/Scenes/
+unity/Assets/Settings/
+unity/Assets/Settings.meta
+unity/Assets/Resources/
+unity/Assets/Resources.meta
 unity/*.csproj
 unity/*.sln
 build/

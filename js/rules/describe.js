@@ -34,6 +34,28 @@
     return out.sort((a, b) => b.dist - a.dist);
   }
 
+  // The landscape around someone, in map coordinates, for the 3D view. Terrain is one letter a
+  // square, row by row from the north-west corner (" " is off the map). Things follow the same
+  // rules as viewFeatures, so the picture never shows what the words couldn't say.
+  const T_CODE = { moor: 'm', fell: 'f', forest: 'F', mountain: 'M', lake: 'l', perimeter: 'p' };
+  function worldView(s, map, c, radius = 9) {
+    let cells = '';
+    const things = [];
+    for (let y = c.y - radius; y <= c.y + radius; y++) {
+      for (let x = c.x - radius; x <= c.x + radius; x++) {
+        const inside = x >= 0 && y >= 0 && x < M.SIZE && y < M.SIZE;
+        cells += inside ? T_CODE[map.terrain(x, y)] || 'm' : ' ';
+        if (!inside) continue;
+        const dist = Math.hypot(x - c.x, y - c.y), p = map.place(x, y);
+        if (p) things.push({ kind: p.kind, x, y, held: s.garrisons[p.id] ? s.garrisons[p.id].holder || '' : '' });
+        const h = W.hushedOn(s, x, y);
+        if (h.length && dist <= 4) things.push({ kind: 'hushed', x, y, people: h.reduce((a, b) => a + b.people, 0) });
+        for (const q of A.presences(s)) if (q.x === x && q.y === y && dist <= (q.near || 6)) things.push({ kind: q.kind, x, y });
+      }
+    }
+    return { x: c.x, y: c.y, facing: c.facing, radius, cells, things };
+  }
+
   function placeName(id) { return W.placeById(id).name; }
 
   // "at Kestrel outpost", or "in pine forest, two squares south of Kestrel outpost"
@@ -209,5 +231,5 @@
     return pages;
   }
 
-  return { viewFeatures, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
+  return { viewFeatures, worldView, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
 });

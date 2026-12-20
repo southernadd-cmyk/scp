@@ -226,17 +226,29 @@ The game's state and rules are plain JavaScript modules in the shell. Unity is t
 
 ### The Unity side
 
-- **Version:** Unity 6.3 LTS (6000.3.28f1; the 6.0 line is now Extended LTS, which needs a paid licence), with the built-in render pipeline and one unlit vertex-colour shader, built for WebGL.
+- **Version:** Unity 6.3 LTS (6000.3.28f1; the 6.0 line is now Extended LTS, which needs a paid licence), with URP (the Universal Render Pipeline), built for WebGL 2.
 - **Built on GitHub, not on a PC:** the development PC has no room for the Unity editor, so GitHub Actions builds the project with GameCI and commits the build to `view3d/`. Nothing is set up by hand in the editor: the build script makes the scene and the settings in code. See `unity/README.md`.
 - **No Unity audio at all:** the audio module isn't in the project, and "Disable Unity Audio" is set.
 - **Graphics setting:** Auto, High and Standard use the Unity view once it has loaded (High at the screen's full resolution, Standard at three quarters); Low uses the 2D picture; Words only draws nothing. The 2D picture also stands in while Unity loads, before the first build, and on devices without WebGL 2.
-- **Procedural graphics only:** no imported art. Terrain, trees, buildings, towers, sky, snow and the Quiet's greyness are generated from meshes and shaders at runtime. Map data comes from the shell on start-up, as one small JSON message.
+- **Shapes built in code:** terrain, trees, buildings, towers and the anomalies are generated at runtime. Surfaces may use CC0 textures (see the visual upgrade below). The page sends the landscape around the player with every view.
 - **Audio off:** Unity's audio is disabled in Project Settings. Benny's guide warns that a Web Audio `AudioContext` can crash the hub's Electron desktop build, and Unity's WebGL audio uses Web Audio. The shell plays every sound through `<audio>` instead.
 - **Input off:** Unity never reads the keyboard. Its canvas never takes focus, so switch presses can't go missing inside it.
 - **Talking to the shell:** a small `.jslib` plugin. The shell calls `unityInstance.SendMessage('View', 'Show', json)`, and Unity replies with "ready" and "frame drawn".
 - **Graphics quality:** High, Standard and Low change draw distance, tree density, shadows and resolution. Off means no Unity at all, just a 2D canvas panorama drawn by the shell.
 - **Reduced motion:** turning and moving cut straight to the new view, with no pan.
 - **Size budget:** aim for under 15 MB compressed (Brotli), with a loading bar and spoken progress. The menus work while it loads.
+
+### The visual upgrade (AAA look)
+
+Agreed on 20 December 2026: the 3D view and the menus aim for a AAA look on a good PC. School tablets and weak machines use Standard (lighter effects) or Low (the 2D picture). Shapes stay built in code; CC0 (public-domain) textures and skies from Poly Haven and ambientCG are allowed, and credited in ATTRIBUTION.md anyway. Motion is allowed, and Reduce motion (the hub's setting, the device's, or the game's own) always gives still pictures.
+
+In stages, each one built on GitHub and checked on the live site:
+
+1. **Foundation.** URP (Universal Render Pipeline) in place of the built-in pipeline: a real sun with soft shadows, a sky that follows the time of day, ACES tonemapping, bloom, colour grading and vignette. The Quiet drains colour as well as adding fog. Unity is sent the landscape around the player (terrain and things, in map coordinates) instead of a list of what's ahead, so it can build real terrain and later move through it. High contrast stays: white shapes on dark grey ground under a black sky, with no effects.
+2. **Surfaces.** CC0 snow, rock, bark, concrete and metal textures, and a photographed winter sky. Better pines, ground scatter (rocks, dead grass through the snow), detailed buildings.
+3. **Motion.** The camera glides forward when moving and pans when turning; falling snow and wind in the trees. A Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
+4. **Menus.** A Foundation-file look: dossier panels, stamps, redaction bars, the logo and Sans Normalcy. Sizes, scan order, highlight and contrast stay within both hubs' rules.
+5. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
 
 ### Hub integration (both hubs)
 

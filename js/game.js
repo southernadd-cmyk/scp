@@ -205,6 +205,8 @@
     const view = {
       features: R.D.viewFeatures(campaign, mapFor(), c),
       hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
+      // For the Unity view: the land around, how good to make it, and whether it may move.
+      world: R.D.worldView(campaign, mapFor(), c), quality: game.graphics === 'standard' ? 'standard' : 'high', motion: !reducedMotion(),
     };
     const use3d = game.graphics !== 'low' && !view3d.failed;
     if (use3d) { view3d.load(unityRatio()); view3d.setPixelRatio(unityRatio()); view3d.show(view); }

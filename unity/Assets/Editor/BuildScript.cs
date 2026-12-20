@@ -1,12 +1,14 @@
 // Builds the WebGL view on GitHub (see .github/workflows/unity.yml). Nobody opens this project in the
 // Unity editor, so everything a person would normally set up by hand is done here, in code: the scene,
-// the player settings, and switching Unity's audio off.
+// the render pipeline (URP), the materials, the player settings, and switching Unity's audio off.
 using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Unremembered
 {
@@ -18,6 +20,8 @@ namespace Unremembered
         {
             try
             {
+                SetUpPipeline();
+                MakeMaterials();
                 MakeScene();
                 Configure();
                 // Output: <repo>/build/unremembered/Build/unremembered.*
@@ -39,6 +43,86 @@ namespace Unremembered
             }
         }
 
+        // URP, made in code: one pipeline asset and its renderer, used at every quality level. HDR is
+        // on for bloom and ACES tonemapping; the sun's shadows reach about 7 squares.
+        static void SetUpPipeline()
+        {
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Settings"));
+            AssetDatabase.Refresh();
+            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+            var post = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            if (post != null) renderer.postProcessData = post;
+            else Debug.LogWarning("URP's PostProcessData asset wasn't found; post-processing may be missing.");
+            AssetDatabase.CreateAsset(renderer, "Assets/Settings/Renderer.asset");
+
+            var pipeline = UniversalRenderPipelineAsset.Create(renderer);
+            pipeline.supportsHDR = true;
+            pipeline.msaaSampleCount = 1;
+            pipeline.shadowDistance = 220f;
+            pipeline.shadowCascadeCount = 2;
+            AssetDatabase.CreateAsset(pipeline, "Assets/Settings/Pipeline.asset");
+            var so = new SerializedObject(pipeline);
+            SetBool(so, "m_MainLightShadowsSupported", true);
+            SetBool(so, "m_SoftShadowsSupported", true);
+            SetInt(so, "m_MainLightShadowmapResolution", 2048);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            int current = QualitySettings.GetQualityLevel();
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+            QualitySettings.SetQualityLevel(current, false);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void SetBool(SerializedObject so, string name, bool value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.boolValue = value; else Debug.LogWarning("Pipeline setting not found: " + name);
+        }
+
+        static void SetInt(SerializedObject so, string name, int value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.intValue = value; else Debug.LogWarning("Pipeline setting not found: " + name);
+        }
+
+        // Every material in Palette.cs, plus the sky, saved under Resources so their shaders are built in.
+        static void MakeMaterials()
+        {
+            string folder = "Assets/Resources/" + Palette.Folder;
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Resources", Palette.Folder));
+            AssetDatabase.Refresh();
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var skybox = Shader.Find("Skybox/Procedural");
+            if (lit == null || unlit == null || skybox == null) throw new Exception("A URP or sky shader wasn't found.");
+            foreach (var p in Palette.All)
+            {
+                var m = new Material(p.unlit ? unlit : lit) { name = p.name };
+                m.SetColor("_BaseColor", p.color);
+                if (!p.unlit)
+                {
+                    m.SetFloat("_Smoothness", p.smooth);
+                    m.SetFloat("_Metallic", p.metal);
+                    if (p.glow.maxColorComponent > 0f)
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", p.glow);
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                    }
+                }
+                AssetDatabase.CreateAsset(m, folder + "/" + p.name + ".mat");
+            }
+            var sky = new Material(skybox) { name = Palette.Sky };
+            sky.SetFloat("_SunDisk", 2f);
+            AssetDatabase.CreateAsset(sky, folder + "/" + Palette.Sky + ".mat");
+            AssetDatabase.SaveAssets();
+        }
+
         // One empty scene with the Bridge in it. The Bridge makes the camera and the landscape itself.
         static void MakeScene()
         {
@@ -48,7 +132,7 @@ namespace Unremembered
             // Fog is saved on, so Unity keeps the fog shader variant the Quiet needs.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }

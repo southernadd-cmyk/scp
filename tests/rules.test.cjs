@@ -221,3 +221,16 @@ test('words: view, status and every find read cleanly', () => {
   s.over = { result: 'won', rang: true, retaken: false };
   for (const p of D.endPages(s)) assert.ok(!/undefined|NaN/.test(p));
 });
+
+test('the world view sends the land around, and only what the words could mention', () => {
+  const s = W.create(5, 'full'), map = M.generate(5), c = W.get(s, 'mara');
+  const v = D.worldView(s, map, c, 9);
+  assert.strictEqual(v.cells.length, 19 * 19);
+  assert.strictEqual(v.cells[9 * 19 + 9], 'm'); // places stand on moor
+  assert.ok(v.things.some(t => t.x === c.x && t.y === c.y && t.kind === map.place(c.x, c.y).kind));
+  for (const t of v.things) if (t.kind === 'hushed') assert.ok(Math.hypot(t.x - c.x, t.y - c.y) <= 4);
+  s.scp.s106.x = c.x + 6; s.scp.s106.y = c.y;
+  assert.ok(!D.worldView(s, map, c, 9).things.some(t => t.kind === 'scp106'));
+  s.scp.s106.x = c.x + 3;
+  assert.ok(D.worldView(s, map, c, 9).things.some(t => t.kind === 'scp106'));
+});

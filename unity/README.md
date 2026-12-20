@@ -32,3 +32,13 @@ uninstall it afterwards.
 5. Sign out of Unity Hub (that's how Unity returns a Personal licence). You can uninstall Unity Hub now.
 6. On GitHub, open **Actions → Build the Unity view → Run workflow**. The first build takes about
    20 minutes; later ones are quicker. When it finishes, `view3d/` holds the build.
+
+## Checking the C# before a build
+
+A GitHub build takes 10 minutes or more, so check the code compiles first. `tools/unity-check/check.sh` compiles the scripts against stand-ins for Unity's API (`tools/unity-check/UnityStubs.cs`), using Microsoft's C# compiler from the `Microsoft.Net.Compilers.Toolset` package on nuget.org:
+
+```sh
+CSC=/path/to/tasks/net472/csc.exe sh tools/unity-check/check.sh
+```
+
+It catches typing mistakes and wrong names in our code. It can't prove Unity's API is what the stand-ins say; the GitHub build is still the real test. When Unity's API is used in a new way, add it to the stand-ins as Unity declares it.
