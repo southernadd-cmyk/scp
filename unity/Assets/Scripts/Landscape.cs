@@ -43,10 +43,15 @@ namespace Unremembered
 
         public void Show(ViewState v)
         {
-            float light = Mathf.Sin(Mathf.PI * Mathf.Clamp01(v.hour / 8f));
+            // Daylight: already light at dawn, brightest at midday, dimming towards dusk.
+            // The same curve as js/view2d.js.
+            float t = Mathf.Clamp01(v.hour / 8f), arc = Mathf.Sin(Mathf.PI * t);
+            float light = t <= 0.5f ? 0.55f + 0.45f * arc : 0.3f + 0.7f * arc;
             bool hc = v.contrast;
             Color sky = hc ? Color.black : Color.Lerp(new Color(0.05f, 0.07f, 0.13f), new Color(0.62f, 0.72f, 0.82f), light);
             Color horizon = hc ? Color.black : Color.Lerp(new Color(0.16f, 0.12f, 0.16f), new Color(0.86f, 0.84f, 0.8f), light);
+            // Warm near the horizon at dawn and dusk, as in js/view2d.js.
+            if (!hc) horizon = Color.Lerp(horizon, new Color(0.88f, 0.52f, 0.3f) * Mathf.Lerp(0.5f, 1f, light), (1f - arc) * 0.5f);
             Color snow = hc ? Color.black : Color.Lerp(new Color(0.18f, 0.2f, 0.25f), new Color(0.86f, 0.88f, 0.9f), light);
 
             // The Quiet is a grey fog, thicker where it's stronger. Not in high contrast: the words say it.

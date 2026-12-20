@@ -12,13 +12,17 @@
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
     const w = canvas.width, h = canvas.height, horizon = Math.round(h * 0.5);
-    const light = Math.sin(Math.PI * Math.min(1, Math.max(0, hour / 8)));
+    // Daylight: already light at dawn, brightest at midday, dimming towards dusk.
+    // The same curve as unity/Assets/Scripts/Landscape.cs.
+    const t = Math.min(1, Math.max(0, hour / 8)), arc = Math.sin(Math.PI * t);
+    const light = t <= 0.5 ? 0.55 + 0.45 * arc : 0.3 + 0.7 * arc;
     const ink = contrast ? '#fff' : null;
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
     if (contrast) { sky.addColorStop(0, '#000'); sky.addColorStop(1, '#000'); }
     else {
       sky.addColorStop(0, `hsl(215, 45%, ${10 + light * 30}%)`);
-      sky.addColorStop(1, `hsl(${25 + light * 180}, 35%, ${22 + light * 45}%)`);
+      // Warm near the horizon at dawn and dusk, pale blue at midday.
+      sky.addColorStop(1, `hsl(${200 - (1 - arc) * 175}, ${30 + (1 - arc) * 25}%, ${22 + light * 45}%)`);
     }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon);
     ctx.fillStyle = contrast ? '#000' : `hsl(210, 12%, ${32 + light * 45}%)`;
