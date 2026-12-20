@@ -246,13 +246,25 @@ In stages, each one built on GitHub and checked on the live site:
 
 1. **Foundation.** URP (Universal Render Pipeline) in place of the built-in pipeline: a real sun with soft shadows, a sky that follows the time of day, ACES tonemapping, bloom, colour grading and vignette. The Quiet drains colour as well as adding fog. Unity is sent the landscape around the player (terrain and things, in map coordinates) instead of a list of what's ahead, so it can build real terrain and later move through it. High contrast stays: white shapes on dark grey ground under a black sky, with no effects.
 2. **Surfaces.** CC0 snow, rock, bark, concrete and metal textures, and a photographed winter sky. Better pines, ground scatter (rocks, dead grass through the snow), detailed buildings. Also: turning turns on the spot, and anything on the player's own square (such as SCP-999) stands in front of them.
-3. **Story pictures and onboarding.** Added on 20 December 2026, after the first play of stage 1: a new player didn't know who they were or what they were doing, and it felt like a tech demo. To plan with the user before building:
-   - **Pictures for the story:** every prologue page gets an image, in the game's own look.
-   - **A real opening:** who you are (Mara Hale, Director at Lanternhold), what's happening (the Quiet, the Hushed, the loose anomalies), what you're trying to do and how you win, shown as a Foundation briefing file.
-   - **A guided first day:** short prompts that explain the view, the status line, the actions and the night, as the player meets each one. Skippable, never timed, and spoken like everything else.
-4. **Motion.** The camera glides forward when moving and pans when turning; falling snow and wind in the trees. A Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
-5. **Menus.** A Foundation-file look: dossier panels, stamps, redaction bars, the logo and Sans Normalcy. Sizes, scan order, highlight and contrast stay within both hubs' rules.
-6. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
+3. **Story, onboarding and the dossier look.** Added on 20 December 2026, after the first play of stage 1: a new player didn't know who they were or what they were doing, and it felt like a tech demo. Decided with the user: the player **is Mara Hale**; pictures are **illustrated in code**; the opening gets **all four** pieces below; and it's built **together with the Foundation-file menu look**. Pieces, in build order:
+   1. **The dossier look.** Menus and text screens restyled as Foundation documents: a header strip with the logo and "Secure. Contain. Protect.", document labels, a stamp, and redaction bars. Stamps and redactions are decoration only (`aria-hidden`), never hiding anything the player needs. Contrast, sizes, the highlight, scan order and "no scrolling above 600 × 420" don't change; high contrast stays black and white.
+   2. **Illustrated panels.** A small SVG scene kit in JavaScript: layered silhouettes, a cold palette with one warm accent (lamplight), grain and vignette; a high-contrast version in white line on black. Each panel has a short text alternative. On wide screens the picture sits beside the words; on short ones above them, smaller. They work on every graphics setting, including Low and Words only (where they're skipped).
+   3. **A longer prologue, about 8 pages,** each with a panel. Draft:
+      1. *The longest night.* Lanternhold at dusk, one lit window.
+      2. *A signal of silence.* Mara at the command handset; Captain Fenwick reports that the Undercroft has stopped answering.
+      3. *The archive.* Ren among the shelves as the lights flicker; Ren remembers every day of their life.
+      4. *The bell.* A bronze bell with no clapper, in a chamber far below the Undercroft, rung on purpose. Who rang it stays a mystery for the files.
+      5. *The Quiet.* A grey fog spilling south over the valley. It takes away what people are sure of.
+      6. *The Hushed.* Figures walking south through the snow, in a line, not looking up.
+      7. *The Clapper.* The bell's missing clapper, in a box in Lanternhold's archive, and the one person the bell can't touch.
+      8. *Your command.* Mara at the map table: hold Lanternhold, get Ren to the bell, bring people home.
+   4. **The briefing file,** straight after the prologue (and later from Pause): who you are; the situation; your objectives (Ren rings the bell true, or the coalition retakes the Undercroft; both is best); how you can lose (Lanternhold falls, or Mara and Ren are both lost to the Quiet); and how a day works (look, move, Actions, Night).
+   5. **A guided first day.** A short hint the first time the player meets each thing: the view and its words, turning, moving and daylight, Actions, a commander to recruit, the first anomaly, an archive file, evening, Night, and the dawn report. Each hint is spoken, has "Got it" first and "Turn hints off" second, and is never timed. A Hints setting turns them on or off; which ones have been seen is saved with the profile.
+   6. **Objectives,** from Pause at any time: what you're trying to do, where Ren is and how far from the Undercroft, who holds the Undercroft and Lanternhold, files found, and Hushed brought home.
+   7. **How to Play rewritten** for the game as it is now, replacing the early-build text.
+   8. **Checks:** the layout audit at 600 × 420, 800 × 480 and 1280 × 720, in both contrasts and large text; every new screen spoken and scannable; tests for the hints' triggers and the objectives' figures.
+4. **Motion and weather.** Gliding moves and turns on the spot are done (stages 1 and 2). Still to come: falling snow, drifting spindrift, wind in the trees, and a Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
+5. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
 
 ### Hub integration (both hubs)
 

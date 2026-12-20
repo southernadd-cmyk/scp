@@ -9,7 +9,7 @@
   const store = GameStore.createStore(GameStore.profileFrom(location.search, window), localStorage);
   const scan = ScanCore.defaultPrefs();
   const voice = { enabled: true, voiceName: null, voiceIndex: 0, rate: 1, pitch: 1, volume: 1 };
-  const game = { graphics: 'auto', askNight: true };
+  const game = { graphics: 'auto', askNight: true, hints: true, hintsSeen: [] };
   const display = { contrast: null, text: null };
   (function loadPrefs() {
     const p = store.read('prefs') || {};
@@ -17,12 +17,14 @@
     if (p.voice) Object.assign(voice, pick(p.voice, ['enabled', 'voiceName', 'voiceIndex', 'rate', 'pitch', 'volume']));
     if (['auto', 'high', 'standard', 'low', 'text'].includes(p.graphics)) game.graphics = p.graphics;
     if (typeof p.askNight === 'boolean') game.askNight = p.askNight;
+    if (typeof p.hints === 'boolean') game.hints = p.hints;
+    if (Array.isArray(p.hintsSeen)) game.hintsSeen = p.hintsSeen.filter(h => typeof h === 'string');
     const d = store.read('display') || {};
     if ([true, false, null].includes(d.contrast)) display.contrast = d.contrast;
     if (['standard', 'large', null].includes(d.text)) display.text = d.text;
   })();
   function pick(obj, keys) { const o = {}; for (const k of keys) if (obj[k] !== undefined) o[k] = obj[k]; return o; }
-  function savePrefs() { store.write('prefs', { scan, voice, graphics: game.graphics, askNight: game.askNight }); }
+  function savePrefs() { store.write('prefs', { scan, voice, graphics: game.graphics, askNight: game.askNight, hints: game.hints, hintsSeen: game.hintsSeen }); }
 
   let campaign = store.read('campaign');
   if (!validCampaign(campaign)) campaign = null;
@@ -43,6 +45,7 @@
     const c = HIGHLIGHTS[hub.display.highlight];
     if (c) root.style.setProperty('--highlight', c); else root.style.removeProperty('--highlight');
     if (current && current.view) drawView();
+    if (current && current.panel) drawPanel(current);
   }
   function saveDisplay() { store.write('display', display); applyDisplay(); }
 
@@ -80,13 +83,17 @@
   }
 
   // ── Screens ───────────────────────────────────────────────
-  // show({title, paragraphs, view, choices: [{id, label, speak?, act}], keepId, say, redraw, focusId})
+  // show({title, paragraphs, view, panel, alt, label, stamp, choices: [{id, label, speak?, act}], keepId, say, redraw, focusId})
+  // panel names a story picture (js/panels.js); label and stamp dress a text screen as a Foundation document.
   // A new screen opens at the blank stop (or on keepId); a redraw keeps the highlight on the same choice.
   let current = null;
   function show(spec) {
     const fresh = !spec.redraw;
     current = spec;
     document.body.classList.toggle('in-view', !!spec.view);
+    document.body.classList.toggle('doc', !spec.view);
+    drawLabel(spec.view ? '' : spec.label || 'SCP Foundation · Reach Command');
+    drawPanel(spec);
     $('screen-title').textContent = spec.title;
     document.title = spec.title === 'SCP: Unremembered' ? spec.title : spec.title + ' · SCP: Unremembered';
     const body = $('body');
@@ -117,6 +124,31 @@
     } else {
       if (spec.status !== undefined) $('status').textContent = spec.status;
       scanner.update(items, { focusId: spec.focusId ?? null, say: spec.say ?? null });
+    }
+  }
+
+  function drawLabel(text) {
+    const l = $('doc-label');
+    if (!text) { l.replaceChildren(); return; }
+    const bar = w => { const s = document.createElement('span'); s.className = 'redact'; s.style.width = w + 'em'; return s; };
+    l.replaceChildren(document.createTextNode(text), bar(3.5), bar(1.6), bar(5));
+  }
+  // The picture beside the words, and an optional stamp. Words only shows no pictures.
+  function drawPanel(spec) {
+    const fig = $('panel'), page = $('page');
+    const on = !!spec.panel && !spec.view && game.graphics !== 'text';
+    fig.hidden = !on;
+    page.classList.toggle('with-panel', on);
+    page.hidden = !on && !(spec.paragraphs && spec.paragraphs.length);
+    if (on) {
+      fig.innerHTML = Panels.svg(spec.panel, highContrast());
+      fig.setAttribute('role', 'img');
+      fig.setAttribute('aria-label', spec.alt || '');
+    } else { fig.replaceChildren(); fig.removeAttribute('role'); fig.removeAttribute('aria-label'); }
+    page.querySelectorAll('.stamp').forEach(s => s.remove());
+    if (spec.stamp && !spec.view) {
+      const s = document.createElement('span'); s.className = 'stamp'; s.setAttribute('aria-hidden', 'true'); s.textContent = spec.stamp;
+      page.append(s);
     }
   }
 
@@ -168,26 +200,67 @@
 
   function startCampaign(mode) {
     campaign = ReachWorld.create((Math.random() * 2 ** 31) >>> 0, mode);
+    guide.acts = 0; guide.shownAt = -1;
     saveCampaign();
     showPrologue(0);
   }
 
-  function showPrologue(page, turned = false) {
-    const [title, paras] = GameText.PROLOGUE[page];
-    const last = page === GameText.PROLOGUE.length - 1;
-    const read = paras.join(' ');
+  // The story, eight pages with pictures, then the briefing.
+  function showPrologue(page) {
+    const P = GameText.PROLOGUE, p = P[page], last = page === P.length - 1;
+    const read = p.title + '. ' + p.text.join(' ');
     show({
-      title, paragraphs: paras, say: turned ? read : title + '. ' + read,
+      title: p.title, paragraphs: p.text, panel: p.panel, alt: p.alt, say: read,
+      label: 'Prologue · ' + (page + 1) + ' of ' + P.length, status: 'Story page ' + (page + 1) + ' of ' + P.length,
+      keepId: page > 0 ? 'next' : null,
       choices: [
-        { id: 'next', label: last ? 'Begin' : 'Next', act: () => last ? showView() : showPrologue(page + 1, true) },
+        { id: 'next', label: last ? 'Read the briefing' : 'Next', act: () => last ? showBriefing(0, () => showView()) : showPrologue(page + 1) },
         { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
-        { id: 'skip', label: last ? 'Back' : 'Skip the story', act: () => last ? showPrologue(page - 1, true) : showView() },
+        { id: 'skip', label: 'Skip the story', act: () => showBriefing(0, () => showView()) },
+      ],
+    });
+  }
+
+  // The briefing file: who you are, the situation, how to win and lose, and how a day works.
+  // done() is where it leads afterwards: the first day, or back to Objectives.
+  function showBriefing(page, done) {
+    const B = GameText.BRIEFING(campaign.mode), p = B[page], last = page === B.length - 1;
+    const read = p.title + '. ' + p.text.join(' ');
+    show({
+      title: p.title, paragraphs: p.text, panel: p.panel, alt: p.alt, say: (page === 0 ? 'Briefing file. ' : '') + read,
+      label: 'Briefing file · Director Hale · ' + (page + 1) + ' of ' + B.length, stamp: page === 0 ? 'Eyes only' : null,
+      status: 'Briefing page ' + (page + 1) + ' of ' + B.length, keepId: page > 0 ? 'next' : null,
+      choices: [
+        { id: 'next', label: last ? 'Done' : 'Next', act: () => last ? done() : showBriefing(page + 1, done) },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+        { id: 'skip', label: 'Skip the briefing', act: done },
+      ],
+    });
+  }
+
+  // ── Hints: the guided first day ───────────────────────────
+  // At most one hint at a time, the first time the player meets something, and never two in a row
+  // without the player doing something between. Seen hints are kept with the player's preferences.
+  const guide = { acts: 0, shownAt: -1 };
+  function hintFor(screen, c, world) {
+    if (!game.hints) return null;
+    return R.G.nextHint(R.G.facts(campaign, c, world, screen, { acts: guide.acts, shownAt: guide.shownAt, seen: game.hintsSeen }));
+  }
+  function showHint(h, back) {
+    game.hintsSeen.push(h.id); guide.shownAt = guide.acts; savePrefs();
+    const read = 'Hint. ' + h.title + '. ' + h.text.join(' ');
+    show({
+      title: 'Hint: ' + h.title, view: true, paragraphs: h.text, say: read, status: dayLine(),
+      choices: [
+        { id: 'ok', label: 'Got it', act: back },
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+        { id: 'off', label: 'Turn hints off', speak: 'Turn hints off. You can turn them on again in Settings.', act: () => { game.hints = false; savePrefs(); back(); } },
       ],
     });
   }
 
   // ── The view: where play happens ──────────────────────────
-  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies };
+  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide };
   let map = null;
   const me = () => R.W.get(campaign, campaign.current);
   function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
@@ -235,6 +308,8 @@
     if (campaign.over) { showEnd(); return; }
     ensureCurrent();
     const c = me(), m = mapFor(), words = R.D.view(campaign, m, c);
+    const hint = hintFor('view', c, R.D.worldView(campaign, m, c));
+    if (hint) { showHint(hint, () => showView(keepId, say, false, note)); return; }
     const title = R.W.info(c.id).short + ', ' + R.D.whereIs(m, c.x, c.y);
     show({
       title, view: true, keepId, redraw, focusId: redraw ? keepId : null,
@@ -273,6 +348,7 @@
   }
   // After anything done by day, the anomalies get their turn. Returns sentences to say.
   function afterAct() {
+    guide.acts++;
     const said = R.A.day(campaign, mapFor());
     const met = R.A.meet(campaign, me());
     if (met) { const f = R.F.get(met); said.push('You have found the physician. ' + f.title + '. ' + f.text); }
@@ -296,7 +372,7 @@
   // Actions that apply here and now. Anything that can't be done isn't listed.
   function showActions(keepId = null, say = null, redraw = false) {
     const c = me(), m = mapFor(), W = R.W;
-    const done = (text, id) => { saveCampaign(); showActions(id, text, true); };
+    const done = (text, id) => { guide.acts++; saveCampaign(); showActions(id, text, true); };
     const choices = [
       { id: 'hear', label: 'Hear the view', act: () => speech.speak(R.D.viewLong(campaign, m, c)) },
       { id: 'status', label: 'Status', act: () => speech.speak(R.D.status(campaign, m, c)) },
@@ -421,7 +497,9 @@
     const events = R.N.night(campaign, mapFor());
     ensureCurrent();
     saveCampaign();
-    showReport(R.D.reportPages(campaign, mapFor(), events), 0);
+    const pages = R.D.reportPages(campaign, mapFor(), events);
+    const hint = !campaign.over && hintFor('report', me(), null);
+    if (hint) showHint(hint, () => showReport(pages, 0)); else showReport(pages, 0);
   }
   function showReport(pages, i) {
     const last = i === pages.length - 1;
@@ -441,6 +519,7 @@
     const won = campaign.over.result === 'won';
     show({
       title: won ? 'The bell' : 'The Long Quiet', paragraphs: [text], say: text, status: 'Page ' + (i + 1) + ' of ' + pages.length,
+      label: 'Final report · Day ' + campaign.day, stamp: won ? 'Resolved' : 'Lost', panel: won ? 'bell' : 'hushed', alt: won ? 'The bronze bell in its chamber.' : 'People walking into the fog.',
       choices: [
         { id: 'next', label: last ? 'Main menu' : 'Next', act: () => last ? showMain('new') : showEnd(i + 1) },
         { id: 'again', label: 'Hear it again', act: () => speech.speak(text) },
@@ -466,6 +545,7 @@
       title: 'Paused', keepId, say: keepId ? null : 'Paused',
       choices: [
         { id: 'continue', label: 'Continue', act: () => showView('pause') },
+        { id: 'objectives', label: 'Objectives', act: () => showObjectives() },
         { id: 'settings', label: 'Settings', act: () => showSettings(() => showPause('settings')) },
         { id: 'help', label: 'I Need Help', act: needHelp },
         { id: 'files', label: 'Files', speak: 'Archive files, ' + campaign.files.length + ' found', act: () => showFiles() },
@@ -475,6 +555,20 @@
       ],
     });
   }
+  // What you're trying to do and how it's going, with the briefing a choice away.
+  function showObjectives(keepId = null) {
+    const paras = R.G.objectives(campaign, mapFor(), R.D.whereIs);
+    const read = paras.join(' ');
+    show({
+      title: 'Objectives', paragraphs: paras, say: 'Objectives. ' + read, keepId, label: 'Situation report · Day ' + campaign.day, stamp: 'Current',
+      choices: [
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(read) },
+        { id: 'briefing', label: 'Briefing', speak: 'Read the briefing', act: () => showBriefing(0, () => showObjectives('briefing')) },
+        { id: 'back', label: 'Back', act: () => showPause('objectives') },
+      ],
+    });
+  }
+
   // Says "I need help, please!" twice, even with Text to Speech off, and shows the words. Auto Scan
   // stays on this choice while it plays and moves on one interval after it ends.
   function needHelp() {
@@ -519,6 +613,10 @@
       { id: 'night', label: 'Ask before night: ' + (game.askNight ? 'On' : 'Off'), act: disarm(() => {
         game.askNight = !game.askNight; savePrefs();
         again('night', game.askNight ? 'Ask before night on. Night asks first while there is daylight left.' : 'Ask before night off. Night ends the day at once.');
+      }) },
+      { id: 'hints', label: 'Hints: ' + (game.hints ? 'On' : 'Off'), act: disarm(() => {
+        game.hints = !game.hints; if (game.hints) game.hintsSeen = []; savePrefs();
+        again('hints', game.hints ? 'Hints on. They start again from the beginning.' : 'Hints off.');
       }) },
       { id: 'auto', label: 'Auto scan: ' + (scan.mode === 'auto' ? 'On — One Switch' : 'Off — Two Switches'), act: disarm(() => {
         scan.mode = scan.mode === 'auto' ? 'manual' : 'auto'; savePrefs(); hub.tellScan({ autoScan: scan.mode === 'auto' }); scanner.prefsChanged();

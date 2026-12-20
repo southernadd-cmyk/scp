@@ -13,10 +13,11 @@
   --display: "Sans Normalcy", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --base: 18px;
+  --stamp: #e0675c;
 }
 html.large-text { --base: 22px; }
 html.hc {
-  --bg: #000; --surface: #000; --line: #fff; --text: #fff; --dim: #fff; --hl-fill: #000;
+  --bg: #000; --surface: #000; --line: #fff; --text: #fff; --dim: #fff; --hl-fill: #000; --stamp: #fff;
 }
 
 * { box-sizing: border-box; }
@@ -29,13 +30,30 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #bar p { margin: 0; }
 #game-name { display: flex; align-items: center; gap: .45em; font-family: var(--display); font-weight: 700; letter-spacing: .04em; }
 #game-name .logo { width: 1.5em; height: 1.5em; flex: none; color: var(--text); }
+#game-name .motto { font-family: var(--font); font-weight: 600; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); border-left: 2px solid var(--line); padding-left: .8em; margin-left: .3em; }
 #scan-status { font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
 
 #screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 #screen-title { font-family: var(--display); font-size: 1.5rem; margin: 4px 0 0; outline: none; }
-#body { color: var(--text); }
+#body { color: var(--text); min-width: 0; }
 #body p { margin: 0 0 .6em; max-width: 46em; }
 #body .note { color: var(--dim); }
+
+/* The dossier look: text screens are Foundation documents. The label, stamp and redaction bars are
+   decoration (aria-hidden); everything the player needs is in the title, the words and the status. */
+#doc-label { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: .6em; }
+#doc-label:empty { display: none; }
+#doc-label .redact { display: inline-block; height: .9em; background: var(--dim); opacity: .55; border-radius: 1px; }
+html.hc #doc-label .redact { opacity: 1; }
+body.doc #screen-title { border-bottom: 3px solid var(--line); padding-bottom: 4px; align-self: flex-start; padding-right: .6em; }
+#page { display: flex; gap: 16px; position: relative; }
+body.doc #page { background: var(--surface); border: 2px solid var(--line); border-left-width: 8px; border-radius: 3px; padding: 12px 16px; }
+body.doc #page.with-panel { flex: 1 1 auto; }
+body.doc #body p:last-child { margin-bottom: 0; }
+#panel { margin: 0; flex: 0 0 auto; align-self: stretch; aspect-ratio: 4 / 3; max-width: 46%; min-height: 0; border: 2px solid var(--line); border-radius: 2px; overflow: hidden; background: #000; }
+#panel[hidden], #page[hidden] { display: none; }
+#panel svg { display: block; width: 100%; height: 100%; }
+.stamp { position: absolute; right: 14px; bottom: 10px; transform: rotate(-8deg); border: 3px solid var(--stamp); color: var(--stamp); padding: 2px 10px; font-family: var(--display); font-weight: 700; font-size: .9rem; letter-spacing: .12em; text-transform: uppercase; opacity: .85; pointer-events: none; }
 
 /* Menus: one column of large buttons. */
 #choices { display: flex; flex-direction: column; gap: 10px; max-width: 34rem; width: 100%; }
@@ -45,7 +63,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: inherit; font-weight: 700; text-align: left;
   min-height: 56px; padding: 10px 18px;
   color: var(--text); background: var(--surface);
-  border: 2px solid var(--line); border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--line); border-left-width: 6px; border-radius: 4px; cursor: pointer;
 }
 .btn:hover { border-color: var(--dim); }
 .btn:focus-visible { outline: 4px solid var(--highlight); outline-offset: 2px; }
@@ -59,7 +77,7 @@ html.hc .btn.scan-hi { background: var(--highlight); color: #000; outline: 6px s
 /* The view: the landscape on top, its description, then the play choices in a row. */
 body.in-view #choices { flex-direction: row; flex-wrap: wrap; max-width: none; }
 body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
-#stage { flex: 1; min-height: 0; display: flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+#stage { flex: 1; min-height: 0; display: flex; border: 2px solid var(--line); border-radius: 3px; overflow: hidden; background: #000; }
 #stage[hidden] { display: none; }
 #view { width: 100%; height: 100%; display: block; }
 #stage { position: relative; }
@@ -74,17 +92,24 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
 @media (max-height: 600px) and (min-width: 601px) {
   #app { padding: 6px 12px; gap: 4px; }
   #screen-title { font-size: 1.2rem; }
+  #page { gap: 12px; }
+  body.doc #page { padding: 8px 12px; }
+  #panel { max-width: 34%; }
+  .stamp { display: none; }
   #choices { gap: 6px; }
   .btn { min-height: 44px; padding: 6px 14px; }
   /* Short windows: short lists sit in a row, so the words above them keep their room. */
   #choices:not(.many) { flex-direction: row; flex-wrap: wrap; max-width: none; }
-  #choices:not(.many) .btn { flex: 1 1 12rem; text-align: center; }
+  #choices:not(.many) .btn { flex: 1 1 9rem; text-align: center; }
   html.large-text { --base: 20px; }
 }
 @media (max-width: 600px) {
   #app { padding: 8px; }
   body.in-view #choices .btn { flex-basis: 40%; }
   #scan-status { display: none; }
+  #game-name .motto { display: none; }
+  #page { flex-direction: column; }
+  #panel { height: 32vh; max-width: none; width: 100%; aspect-ratio: auto; align-self: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) {
@@ -94,6 +119,10 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
 @media (max-height: 460px) and (min-width: 601px) {
   html.large-text { --base: 19px; }
   #bar { padding-bottom: 2px; }
+  #doc-label, #game-name .motto { display: none; }
+  body.doc #page { padding: 4px 10px; border-width: 1px; border-left-width: 4px; }
+  body.doc #screen-title { border-bottom-width: 2px; padding-bottom: 1px; }
+  #screen { gap: 6px; }
   #body p { margin-bottom: .35em; }
 }
 /* Narrow or very short windows may scroll (switch hub accessibility.md §5): let the page grow

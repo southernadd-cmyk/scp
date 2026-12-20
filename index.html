@@ -11,16 +11,20 @@
 <body>
 <div id="app">
   <header id="bar">
-    <p id="game-name"><svg class="logo" viewBox="0 0 135 135" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false"><circle cx="67.7" cy="71.5" r="33" fill="none" stroke="currentColor" stroke-width="6"/><path d="m51.9 11.9h31.7l3.07 11.4.944.391c19.4 8.03 32 26.9 32 47.9 0 2.26-.149 4.53-.445 6.77l-.133 1.01 8.37 8.37-15.8 27.4-11.4-3.06-.809.623c-9.06 6.95-20.2 10.7-31.6 10.7-11.4 6e-5-22.5-3.77-31.6-10.7l-.81-.623-11.4 3.06-15.8-27.4 8.37-8.37-.133-1.01c-.296-2.25-.445-4.51-.445-6.77.000141-21 12.6-39.9 32-47.9l.944-.391z" fill="none" stroke="currentColor" stroke-width="4"/><path id="b" fill="currentColor" d="m64.7 30.6v24h-5.08l8.08 14 8.08-14h-5.08l-.000265-24h-5.99"/><use id="a" transform="rotate(120 67.7 71.5)" xlink:href="#b"/><use transform="rotate(120 67.7 71.5)" xlink:href="#a"/></svg><span>SCP: Unremembered</span></p>
+    <p id="game-name"><svg class="logo" viewBox="0 0 135 135" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false"><circle cx="67.7" cy="71.5" r="33" fill="none" stroke="currentColor" stroke-width="6"/><path d="m51.9 11.9h31.7l3.07 11.4.944.391c19.4 8.03 32 26.9 32 47.9 0 2.26-.149 4.53-.445 6.77l-.133 1.01 8.37 8.37-15.8 27.4-11.4-3.06-.809.623c-9.06 6.95-20.2 10.7-31.6 10.7-11.4 6e-5-22.5-3.77-31.6-10.7l-.81-.623-11.4 3.06-15.8-27.4 8.37-8.37-.133-1.01c-.296-2.25-.445-4.51-.445-6.77.000141-21 12.6-39.9 32-47.9l.944-.391z" fill="none" stroke="currentColor" stroke-width="4"/><path id="b" fill="currentColor" d="m64.7 30.6v24h-5.08l8.08 14 8.08-14h-5.08l-.000265-24h-5.99"/><use id="a" transform="rotate(120 67.7 71.5)" xlink:href="#b"/><use transform="rotate(120 67.7 71.5)" xlink:href="#a"/></svg><span>SCP: Unremembered</span><span class="motto" aria-hidden="true">Secure. Contain. Protect.</span></p>
     <p id="scan-status" aria-hidden="true"></p>
   </header>
   <main id="screen" aria-labelledby="screen-title">
+    <p id="doc-label" aria-hidden="true"></p>
     <h1 id="screen-title" tabindex="-1"></h1>
     <div id="stage" hidden>
       <canvas id="view" width="960" height="400" aria-hidden="true"></canvas>
       <canvas id="view3d" class="off" aria-hidden="true" tabindex="-1"></canvas>
     </div>
-    <div id="body"></div>
+    <div id="page">
+      <figure id="panel" hidden></figure>
+      <div id="body"></div>
+    </div>
     <div id="choices" role="group" aria-label="Choices"></div>
   </main>
   <p id="status" role="status" aria-live="polite"></p>
@@ -33,12 +37,14 @@
 <script src="js/view2d.js"></script>
 <script src="js/view3d.js"></script>
 <script src="js/content.js"></script>
+<script src="js/panels.js"></script>
 <script src="js/rules/map.js"></script>
 <script src="js/rules/world.js"></script>
 <script src="js/rules/anomalies.js"></script>
 <script src="js/rules/night.js"></script>
 <script src="js/rules/files.js"></script>
 <script src="js/rules/describe.js"></script>
+<script src="js/rules/guide.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

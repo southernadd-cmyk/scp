@@ -23,8 +23,7 @@ From [Poly Haven](https://polyhaven.com/), released as [CC0](https://creativecom
 | [Snow 02](https://polyhaven.com/a/snow_02) | snow | Rob Tuytel |
 | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | rock and boulders | Dario Barresi, Rico Cilliers |
 | [Pine Bark](https://polyhaven.com/a/pine_bark) | tree trunks | Dimitrios Savva |
-| [Concrete Wall 003](https://polyhaven.com/a/concrete_wall_003) | Foundation sites, the dam | Dimitrios Savva, Rico Cilliers |
-| [Grey Plaster](https://polyhaven.com/a/grey_plaster) | house walls | Rob Tuytel |
+| [Concrete Wall 003](https://polyhaven.com/a/concrete_wall_003) | walls: Foundation sites, the dam, houses | Dimitrios Savva, Rico Cilliers |
 | [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) | towers, chapels, ruins, standing stones | Dimitrios Savva, Rico Cilliers |
 | [Metal Plate](https://polyhaven.com/a/metal_plate) | metalwork | Rob Tuytel |
 | [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) | roofs | Rob Tuytel |
