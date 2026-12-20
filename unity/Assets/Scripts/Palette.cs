@@ -44,14 +44,14 @@ namespace Unremembered
         {
             // The land.
             new Paint("Snow", 0.97f, 0.98f, 1f, 0.3f).Tex("snow_02", 1f),
-            new Paint("Rock", 0.62f, 0.68f, 0.78f, 0.15f).Tex("rock_face_03", 0.5f),   // tinted cold: the photo is warm sandstone
+            new Paint("Rock", 0.86f, 0.88f, 0.92f, 0.15f).Tex("rock_face_03", 0.5f),   // the photo, made grey
             new Paint("Ice", 0.66f, 0.77f, 0.86f, 0.88f),
             new Paint("Needles", 0.09f, 0.17f, 0.13f, 0.08f),
             new Paint("Bark", 0.9f, 0.85f, 0.8f, 0.08f).Tex("pine_bark", 2f),
             new Paint("Grass", 0.58f, 0.5f, 0.32f, 0.05f),
             // Buildings.
-            new Paint("Concrete", 0.85f, 0.85f, 0.83f, 0.18f).Tex("concrete_wall_003", 1.2f),
-            new Paint("Wall", 0.92f, 0.86f, 0.76f, 0.12f).Tex("concrete_wall_003", 1.5f),
+            new Paint("Concrete", 0.9f, 0.9f, 0.9f, 0.18f).Tex("concrete_wall_003", 1.2f),   // made grey and even
+            new Paint("Wall", 0.98f, 0.9f, 0.78f, 0.12f).Tex("concrete_wall_003", 1.5f),   // warmed for houses
             new Paint("Stone", 0.85f, 0.83f, 0.8f, 0.1f).Tex("stone_brick_wall_001", 1.5f),
             new Paint("Roof", 0.7f, 0.7f, 0.74f, 0.3f).Tex("roof_slates_03", 1.5f),
             new Paint("Metal", 0.75f, 0.76f, 0.78f, 0.45f, 0.5f).Tex("metal_plate", 2f),

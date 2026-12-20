@@ -16,7 +16,7 @@ Commons lists that file as public domain; the SCP Wiki's licensing guide treats 
 
 ## Textures and sky
 
-From [Poly Haven](https://polyhaven.com/), released as [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Credit isn't required, but here it is. The files are in `unity/Assets/Textures/`, at 1k (the sky at 2k), unmodified.
+From [Poly Haven](https://polyhaven.com/), released as [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Credit isn't required, but here it is. The files are in `unity/Assets/Textures/`, at 1k (the sky at 2k). Two colour maps were changed: Rock Face 03 made grey, and Concrete Wall 003 made grey with its stains softened.
 
 | Asset | Used for | Authors |
 |---|---|---|

@@ -263,6 +263,7 @@ In stages, each one built on GitHub and checked on the live site:
    6. **Objectives,** from Pause at any time: what you're trying to do, where Ren is and how far from the Undercroft, who holds the Undercroft and Lanternhold, files found, and Hushed brought home.
    7. **How to Play rewritten** for the game as it is now, replacing the early-build text.
    8. **Checks:** the layout audit at 600 × 420, 800 × 480 and 1280 × 720, in both contrasts and large text; every new screen spoken and scannable; tests for the hints' triggers and the objectives' figures.
+   **Taken from another build (20 December 2026).** The user had another agent make a version with tactical battles, a roguelite layer, encounters, sounds and a map. Chosen with the user: keep the strategy game, and bring in only six more archive files (f10 to f14 found at places, f15 in the bell chamber when the bell rings) with fuller wording for f1 to f8; **Chart course** (pick one of up to four targets and march up to four squares, stopping at places, anomalies and the Hushed); and a **valley map** that shows only the Hushed your commanders can see.
 4. **Motion and weather.** Gliding moves and turns on the spot are done (stages 1 and 2). Still to come: falling snow, drifting spindrift, wind in the trees, and a Reduce motion setting in the game's own Settings, as well as the hub's and the device's.
 5. **Polish and performance.** Frame-rate checks on High and Standard, loading screen, and making sure the 2D picture still matches.
 

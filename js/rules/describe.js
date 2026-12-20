@@ -9,7 +9,7 @@
   const DIR_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
   const KIND_WORDS = { site: 'a site', outpost: 'an outpost', dam: 'a dam', mast: 'a relay mast', tower: 'a watchtower', chapel: 'a chapel', village: 'a ruined village', sanatorium: 'a sanatorium', depot: 'a rail depot', observatory: 'an observatory', warehouse: 'a warehouse', stones: 'standing stones' };
   const cap = t => t[0].toUpperCase() + t.slice(1);
-  const hours = t => { const h = t / 2; return h === 1 ? '1 hour' : (Number.isInteger(h) ? h : Math.floor(h) + ' and a half') + ' hours'; };
+  const hours = t => { const h = t / 2; return h === 0.5 ? 'half an hour' : h === 1 ? '1 hour' : (Number.isInteger(h) ? h : Math.floor(h) + ' and a half') + ' hours'; };
   const people = n => n >= 1000 ? 'over a thousand' : 'about ' + (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
 
   // The squares in view: up to six ahead and five to each side, about 130 degrees wide.
@@ -218,7 +218,12 @@
   function endPages(s) {
     const o = s.over, pages = [];
     if (o.result === 'won') {
-      if (o.rang) pages.push('Ren fits the Clapper into the bell. For the first time in seventy years, it rings. The sound goes out across the whole valley, and the Quiet lifts. In the snow, the Hushed sit down and begin to remember their names.');
+      if (o.rang) {
+        pages.push('Ren fits the Clapper into the bell. For the first time in seventy years, it rings. The sound goes out across the whole valley, and the Quiet lifts. In the snow, the Hushed sit down and begin to remember their names.');
+        const nine = F.get('f15');
+        if (!s.files.includes('f15')) s.files.push('f15');
+        pages.push('Beneath the iron seat in the bell chamber, Ren finds one last file. ' + nine.title + '. ' + nine.text);
+      }
       if (o.retaken) pages.push('The coalition has taken the Undercroft. The bell is sealed and silent again.' + (o.rang ? '' : ' The Quiet stops spreading, but it doesn\'t lift. People are still out there in it.'));
     } else {
       pages.push(o.why === 'lanternhold' ? 'Lanternhold has fallen. With it goes the last place in the Reach where anyone remembers why they were fighting.' : 'Mara and Ren are both lost to the Quiet. There is no one left to carry the Clapper, and no one left to command.');

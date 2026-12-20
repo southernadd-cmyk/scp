@@ -60,7 +60,8 @@
         if (!files) throw new Error('the Unity build is incomplete');
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
-          s.src = BASE + files.loader; s.onload = resolve; s.onerror = () => reject(new Error('the loader did not load'));
+          // The query changes about every half hour, so a new loader is picked up soon after a build.
+          s.src = BASE + files.loader + '?' + Date.now().toString(36).slice(0, -4); s.onload = resolve; s.onerror = () => reject(new Error('the loader did not load'));
           document.head.appendChild(s);
         });
         if (typeof root.createUnityInstance !== 'function') throw new Error('the loader is not Unity\'s');
@@ -73,6 +74,9 @@
           productVersion: '0.1',
           devicePixelRatio: pixelRatio,
           matchWebGLToCanvasSize: true,
+          // Unity keeps its own copy of the build. Ask the server each time whether it has changed, so a
+          // new build shows straight away; an unchanged one is a quick 'not modified'.
+          cacheControl: () => 'no-cache',
           showBanner: (msg, type) => { if (type === 'error') fail(new Error(msg)); },
         });
       } catch (e) { fail(e); }

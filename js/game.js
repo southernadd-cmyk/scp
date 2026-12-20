@@ -260,7 +260,7 @@
   }
 
   // ── The view: where play happens ──────────────────────────
-  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide };
+  const R = { M: ReachMap, W: ReachWorld, N: ReachNight, D: ReachWords, F: ReachFiles, A: ReachAnomalies, G: ReachGuide, Rt: ReachRoute };
   let map = null;
   const me = () => R.W.get(campaign, campaign.current);
   function mapFor() { if (!map || map.seed !== campaign.seed) map = R.M.generate(campaign.seed); return map; }
@@ -275,6 +275,7 @@
   function drawView() {
     if (!campaign || game.graphics === 'text') return;
     const c = me();
+    if (current && current.map) { drawMap(c, current.map); return; }
     const view = {
       features: R.D.viewFeatures(campaign, mapFor(), c),
       hour: (R.W.DAY - c.time) / 2, quiet: R.W.quiet(campaign, c.x, c.y) / 100, contrast: highContrast(),
@@ -292,6 +293,16 @@
     canvas.width = Math.max(320, Math.round(stage.clientWidth * scale));
     canvas.height = Math.max(160, Math.round(stage.clientHeight * scale));
     View2D.draw(canvas, view);
+  }
+  // The valley map takes the picture's place: always the 2D canvas, never Unity.
+  function drawMap(c, targets) {
+    $('view3d').classList.add('off');
+    const canvas = $('view'), stage = $('stage');
+    canvas.hidden = false;
+    canvas.width = Math.max(320, Math.round(stage.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
+    canvas.height = Math.max(160, Math.round(stage.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
+    MapView.draw(canvas, { s: campaign, map: mapFor(), current: c, hushed: R.Rt.seenHushed(campaign), targets: Array.isArray(targets) ? targets : [],
+      hc: highContrast(), highlight: getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim() || '#ffd23f' });
   }
   function dayLine(c = me()) {
     return 'Day ' + campaign.day + '. ' + R.W.info(c.id).short + ': ' + (c.time > 0 ? R.D.hours(c.time) + ' of daylight left.' : 'no daylight left.') + ' The Quiet is ' + R.W.quietWord(R.W.quiet(campaign, c.x, c.y)) + '.';
@@ -377,6 +388,8 @@
       { id: 'hear', label: 'Hear the view', act: () => speech.speak(R.D.viewLong(campaign, m, c)) },
       { id: 'status', label: 'Status', act: () => speech.speak(R.D.status(campaign, m, c)) },
     ];
+    if (!c.hidden && c.time > 0) choices.push({ id: 'course', label: 'Chart course', speak: 'Chart course. March up to four squares in one go.', act: () => showCourse() });
+    choices.push({ id: 'map', label: 'Map', speak: 'Map of the valley', act: () => showMap() });
     if (!c.hidden) choices.push({ id: 'search', label: 'Search', act: () => done(R.D.findWords(campaign, W.search(campaign, c), c), 'search') });
     for (const t of W.recruitable(campaign, c)) {
       choices.push({ id: 'recruit-' + t.id, label: 'Recruit ' + W.info(t.id).short, speak: 'Recruit ' + W.info(t.id).name, act: () => {
@@ -406,6 +419,46 @@
       title: 'Actions: ' + W.info(c.id).short, view: true, keepId, redraw, focusId: redraw ? keepId : null,
       paragraphs: [R.D.status(campaign, m, c)], status: say || dayLine(c), say,
       choices,
+    });
+  }
+
+  // ── Chart course and the map ──────────────────────────────
+  function showCourse() {
+    const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c);
+    const intro = 'Choose where to head. ' + W0(c) + ' marches up to four squares, and stops at places, anomalies and the Hushed.';
+    show({
+      title: 'Chart course', view: true, map: ts, paragraphs: [intro], say: intro + ' ' + ts.map(t => t.desc).join(' '), status: dayLine(c),
+      choices: [...ts.map(t => ({ id: 'to-' + t.id, label: t.label, speak: t.desc, act: () => marchTo(t) })),
+        { id: 'back', label: 'Back', act: () => showActions('course') }],
+    });
+  }
+  const W0 = c => R.W.info(c.id).short;
+  function marchTo(t) {
+    const c = me(), m = mapFor();
+    const res = R.Rt.march(campaign, m, c, t.x, t.y, () => afterAct());
+    saveCampaign();
+    if (checkEndNow()) return;
+    if (!res.steps) {
+      status(res.stop.kind === 'warning' ? res.stop.text : res.stop.kind === 'blocked' ? (R.D.BLOCK_WORDS[res.stop.block] || 'You can\'t go that way.') : 'Already there.');
+      return;
+    }
+    const why = { arrived: 'Arrived.', place: 'Stopped at ' + R.D.whereIs(m, c.x, c.y).replace(/^(at|on|in) /, '') + '.', contact: 'Stopped: something is just ahead.',
+      warning: res.stop && res.stop.text, blocked: res.stop && (R.D.BLOCK_WORDS[res.stop.block] || 'The way is blocked.'), news: '' }[res.stop ? res.stop.kind : ''] || '';
+    const note = [W0(c) + ' marched ' + res.steps + (res.steps === 1 ? ' square.' : ' squares.'), why, ...res.said].filter(Boolean).join(' ');
+    showView('actions', [note, R.D.whereIs(m, c.x, c.y) + '. ' + R.D.view(campaign, m, c)].join(' '), false, note);
+  }
+  function showMap() {
+    const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c), seen = R.Rt.seenHushed(campaign);
+    const words = [W0(c) + ' is ' + R.D.whereIs(m, c.x, c.y) + '.',
+      seen.length ? 'Your commanders can see ' + seen.length + (seen.length === 1 ? ' group' : ' groups') + ' of the Hushed.' : 'None of your commanders can see the Hushed.',
+      ...ts.map(t => t.desc)].join(' ');
+    show({
+      title: 'Map', view: true, map: ts, paragraphs: [words], say: 'Map. ' + words, status: dayLine(c),
+      choices: [
+        ...(c.time > 0 && !c.hidden ? [{ id: 'course', label: 'Chart course', act: () => showCourse() }] : []),
+        { id: 'again', label: 'Hear it again', act: () => speech.speak(words) },
+        { id: 'back', label: 'Back', act: () => showActions('map') },
+      ],
     });
   }
 
