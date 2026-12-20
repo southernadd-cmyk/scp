@@ -7,41 +7,29 @@
   'use strict';
 
   const HOW_TO = [
-    ['Your goal', [
-      'You are Director Mara Hale. A silent bell is making the valley forget itself, and the people it takes, the Hushed, serve it.',
-      'You win if Ren carries the Clapper north to the bell in the Undercroft, or if your coalition takes the Undercroft by force. Both is best.',
-      'In the full campaign you lose if Lanternhold falls, or if Mara and Ren are both lost. Objectives, in Pause, shows how you are doing.',
-    ]],
-    ['A day', [
-      'You command one person at a time. The picture shows what they can see; the words below it say the same.',
-      'Turn to look around; Move ahead walks one square and uses daylight. Actions does things where you stand. Commanders switches to someone else.',
-      'When everyone is done, choose Night. The Hushed move, battles are fought, and a report is read at dawn.',
-    ]],
-    ['Your squad', [
-      'Your commanders are your squad. Each has a day of daylight and stamina, and their own people: agents fight best in the open, security behind walls.',
-      'Commanders switches between them. While Mara stands, all of them take her orders. To recruit someone, reach them and choose Recruit in Actions. Ren can\'t fight or lead troops.',
-    ]],
-    ['Troops and places', [
-      'Sites, outposts and the dam are strongholds with a garrison. At one you hold, Raise troops takes 100 of its security into your commander\'s squad, and Post guard leaves 100 behind.',
-      'A garrison holds its place at night. Squads move and attack. Keep enough people in each place you can\'t afford to lose.',
-    ]],
-    ['Battles', [
-      'Attack, under Actions, moves your commander onto the Hushed ahead. Nothing is fought by day: battles happen at night, wherever your people and the Hushed share a square, and the Hushed also step onto anything of yours next to them.',
-      'Before nightfall shows each fight coming, with its odds. Press the attack hits harder but loses more; Hold fights as normal; Withdraw pulls back a square first. The dawn report says what happened.',
-    ]],
-    ['Controls', [
-      'With two switches, Space moves the highlight to the next choice and Enter chooses it. Holding Space moves backwards.',
-      'With one switch, turn on Auto Scan in Settings. The highlight moves by itself and Enter chooses. Space pauses and restarts the scan.',
-      'A blank stop between the last choice and the first means nothing is chosen by accident. Pause is always in the list.',
-    ]],
+    ["Your mission", ["The Hushed hold the Undercroft in the north. Get Ren there with the Clapper to silence the bell, or capture the site by force. Aim for both.", "In the full campaign, losing Lanternhold ends the game. So does losing both Mara and Ren. Check Pause, then Objectives to see who holds each site and where Ren is."], "goals"],
+    ["Switch controls", ["With two switches, tap Space to move the highlight. Hold Space to go backwards. Press Enter to choose. The blank stop lets you pass the last choice safely.", "With one switch, turn on Auto scan in Settings. Wait for the choice you want, then press Enter. Space pauses or resumes scanning. Adjust Scan speed if choices pass too quickly."], "settings"],
+    ["Your first turn", ["Start a full campaign and try the training drill if you want guided practice. The story opens with Mara at Lanternhold, facing north.", "Read the line below the landscape for what lies ahead. Check the bottom line for the day, remaining daylight and the Quiet. Try Actions, then Hear the view for more detail."], "view"],
+    ["Moving safely", ["Turn right once from north to face north-east. Turn left to face north again. Each turn changes your direction by 45 degrees and costs no daylight.", "Move ahead walks one square in that direction. Forests and hills cost more daylight and stamina. A vehicle helps. Stop if you get a warning about looking at an anomaly."], "view"],
+    ["Check your squad", ["Open Actions and choose Status. Daylight tells you how much time this commander has today. Stamina is their energy. Resolve tells you how well they are resisting the Quiet.", "Check who is with you before you fight. Field agents are strongest in the open. Security are strongest defending walls."], "actions"],
+    ["Search a place", ["Try Actions, then Search at Lanternhold. You search the square you stand on. Look for files, supplies, vehicles or containment kits. Read collected files under Pause, then Files.", "Choices depend on what is here. If you see Take SCP-999 along, it can boost resolve for its carrier and others on the same square."], "actions"],
+    ["Read the map", ["Choose Actions, then Map. North is up. The yellow dot marks you. White dots are other commanders. Diamonds mark sites and squares mark outposts or the dam.", "An outline marks a place the Hushed hold. Crosses show visible Hushed. An empty route may still hide danger. Hear it again repeats the distances and directions."], "map"],
+    ["Plan a route", ["From Map choose Chart course. Try Price, a possible recruit. The numbered list gives destinations. Choosing one opens a preview before anyone moves.", "The ring marks the target. The dashed line points towards it. Compare the full distance with how far you can travel today."], "course"],
+    ["March to Price", ["In this example Price is 11 squares away. Three squares use all eight hours and 18 stamina. That leaves eight squares for later days. Your terrain may change these figures.", "Choose Back to reconsider or March to travel. The march may stop early at a place, anomaly or enemy. Check your position before setting off again."], "march"],
+    ["Give more orders", ["When Mara runs out of daylight, choose Commanders. Pick Ren, Fenwick or Tate. Each has separate daylight, stamina and orders. Switching does not end the day.", "Ren carries the Clapper and cannot fight or lead troops. Scout ahead with a stronger commander before moving Ren along the route."], "team"],
+    ["Recruit and defend", ["Reach a possible ally such as Price. Open Actions and choose Recruit. Read any terms before agreeing. Use Commanders to give your recruit orders.", "At a friendly stronghold, Raise troops normally takes 100 security from its defenders. Post guard leaves 100 behind. Keep Lanternhold defended while your squad travels."], "actions"],
+    ["Anomaly warnings", ["Pause and open Field guide to identify a threat. Different anomalies need opposite responses. Looking at the face of SCP-096 starts a hunt. Cancel the turn if warned.", "SCP-173 moves when nobody nearby watches it. Keep a commander within three squares facing it. Approach while watching, then use Recontain with security or a crate."], "pause"],
+    ["Before nightfall", ["Night ends the day for everyone. Leave Ask before night on in Settings to review threats and unused daylight first. In this example there are no fights, but four commanders still have time.", "Choose Keep going to give more orders. When ready, choose End the day. The Hushed move and battles are resolved. Listen to the dawn report before planning your next move."], "night"],
+    ["Battles", ["Face the Hushed and choose Actions, then Attack to enter their square. Combat waits until night. Nearby Hushed can also move onto your people.", "Check the odds before nightfall. Hold fights normally. Press the attack improves your chances but costs more people and stamina. Withdraw moves you back one square, leaving any garrison to fight alone."], ""],
+    ["Saving and help", ["The game saves as you go. Pause, then Main menu lets you leave. Choose Continue to return. To review your mission, open Pause, then Objectives.", "Settings changes speech, contrast, text size and graphics. Words only removes pictures. I Need Help calls out to someone nearby. For game instructions choose How to Play."], "pause"],
     ['About', [
       'SCP: Unremembered is an original game set in the world of the SCP Foundation. Every view is described in words, so you can play by listening, and the game saves as you go.',
       'It draws on the SCP Wiki, licensed under Creative Commons Attribution-ShareAlike 3.0. The story and its text are shared under the same licence. Credits are on the next page.',
     ]],
     ['Credits', [
-      'The anomalies come from SCP Wiki articles, under CC BY-SA 3.0: SCP-173 by Moto42; SCP-096 by Dr Dan; SCP-682 by Dr Gears and Epic Phail Spy; SCP-106 by Dr Gears.',
+      'SCP Wiki, CC BY-SA 3.0: SCP-173 by Moto42; SCP-096 by Dr Dan; SCP-682 by Dr Gears and Epic Phail Spy; SCP-106 by Dr Gears.',
       'SCP-049 by Gabriel Jade, rewritten by djkaktus and Gabriel Jade; SCP-3008 by Mortos; SCP-999 by ProfSnider. Foundation logo by far2 and Aelanna. Sans Normalcy font by SYwaves (OFL).',
-      'Every credit, with links, is in the ATTRIBUTION file at github.com/southernadd-cmyk/scp.',
+      'See ATTRIBUTION at github.com/southernadd-cmyk/scp.',
     ]],
   ];
 
