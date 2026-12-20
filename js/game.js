@@ -206,10 +206,30 @@
     page.hidden = !on && !(spec.paragraphs && spec.paragraphs.length);
     if (on) {
       if (spec.shot) {
-        const image = document.createElement('img');
-        image.src = 'img/guide/' + spec.shot + '.jpg';
-        image.alt = '';
-        fig.replaceChildren(image);
+        // Coordinates are pixels in the original 960 by 720 capture.
+        // Stack distant controls without squeezing the whole screen into the guide.
+        const ns = 'http://www.w3.org/2000/svg';
+        const clips = document.createElement('div');
+        clips.className = 'guide-clips';
+        for (const [x, y, width, height] of spec.shot.regions) {
+          const frame = document.createElementNS(ns, 'svg');
+          frame.setAttribute('viewBox', [0, 0, width, height].join(' '));
+          const crop = document.createElementNS(ns, 'svg');
+          crop.setAttribute('width', width);
+          crop.setAttribute('height', height);
+          crop.setAttribute('overflow', 'hidden');
+          frame.style.aspectRatio = width + ' / ' + height;
+          const image = document.createElementNS(ns, 'image');
+          image.setAttribute('x', -x);
+          image.setAttribute('y', -y);
+          image.setAttribute('width', 960);
+          image.setAttribute('height', 720);
+          image.setAttribute('href', 'img/guide/' + spec.shot.src + '.jpg');
+          crop.append(image);
+          frame.append(crop);
+          clips.append(frame);
+        }
+        fig.replaceChildren(clips);
       } else fig.innerHTML = Panels.svg(spec.panel, highContrast());
       fig.setAttribute('role', 'img');
       fig.setAttribute('aria-label', spec.alt || '');
@@ -980,11 +1000,7 @@
     const HOW = howToPages();
     const [title, paras, shot] = HOW[page];
     const previous = (page + HOW.length - 1) % HOW.length;
-    const picture = { panel: shot, shot, alt: 'Game screenshot: ' + title + '. ' + paras[0] };
-    const enlarge = () => show({
-      ...picture, title, plain: true, say: read,
-      choices: [{ id: 'back', label: 'Return to instructions', act: () => showHowTo(page, back, true) }],
-    });
+    const picture = { panel: shot, shot, alt: shot?.alt };
     const pages = HOW.length, next = (page + 1) % pages;
     const read = title + '. ' + paras.join(' ');
     show({
@@ -993,7 +1009,6 @@
       choices: [
         { id: 'next', label: 'Next page', act: () => showHowTo(next, back, true) },
         { id: 'previous', label: 'Previous', act: () => showHowTo(previous, back, true) },
-        ...(shot && game.graphics !== 'text' ? [{ id: 'zoom', label: 'Screenshot', act: enlarge }] : []),
         { id: 'read', label: 'Read aloud', act: () => speech.speak(read) },
         { id: 'back', label: 'Back', act: back },
       ],
