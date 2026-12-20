@@ -281,8 +281,8 @@
   // Graphics: Auto, High and Standard use the Unity view once it has loaded; Low uses the 2D picture;
   // Words only draws nothing. The 2D picture is also the stand-in while Unity loads or if it can't run.
   const view3d = View3D.create($('view3d'), {
-    onReady() { if (current && current.view) drawView(); },
-    onFail() { $('view3d').hidden = true; $('view3d').classList.add('off'); $('view').hidden = false; if (current && current.view) drawView(); },
+    onReady() { $('stage').classList.remove('warming'); if (current && current.view) drawView(); },
+    onFail() { $('stage').classList.remove('warming'); $('view3d').hidden = true; $('view3d').classList.add('off'); $('view').hidden = false; if (current && current.view) drawView(); },
   });
   const unityRatio = () => game.graphics === 'high' ? Math.min(2, window.devicePixelRatio || 1) : game.graphics === 'standard' ? 0.75 : 1;
   function drawView() {
@@ -460,7 +460,7 @@
     const intro = 'Choose where to head. ' + W0(c) + ' marches up to four squares, and stops at places, anomalies and the Hushed.';
     show({
       title: 'Chart course', view: true, map: ts, keepId, paragraphs: [intro], say: intro + ' ' + ts.map(t => t.desc).join(' '), status: dayLine(c),
-      choices: [...ts.map(t => ({ id: 'to-' + t.id, label: t.label, speak: t.desc, act: () => showCoursePreview(t) })),
+      choices: [...ts.map((t, i) => ({ id: 'to-' + t.id, label: (ts.length > 1 ? (i + 1) + '. ' : '') + t.label, speak: t.desc, act: () => showCoursePreview(t) })),
         { id: 'back', label: 'Back', act: () => showActions('course') }],
     });
   }
@@ -581,12 +581,15 @@
     const urgent = fc.fights.length || fc.warnings.length || (fc.clapper && ['caught', 'near'].includes(fc.clapper.risk));
     if (!urgent && !keepId && (!game.askNight || !fc.fresh.length)) { night(); return; }
     const lines = R.D.forecastWords(campaign, m, fc), read = lines.join(' ');
-    const choices = fc.fights.filter(f => f.who.length).slice(0, 3).map((f, i) => {
+    // Fights where you have commanders come first, so their numbers match the buttons.
+    const fights = [...fc.fights.filter(f => f.who.length), ...fc.fights.filter(f => !f.who.length)];
+    const num = i => fights.length > 1 ? (i + 1) + '. ' : '';
+    const choices = fights.filter(f => f.who.length).slice(0, 3).map((f, i) => {
       const n = R.D.fightName(m, f);
-      return { id: 'fight-' + i, label: n.who + ': ' + R.D.STANCE_NAMES[f.stance], speak: R.D.fightLine(m, f) + ' Choose to change.', act: () => showStance(f, i) };
+      return { id: 'fight-' + i, label: num(i) + n.who + ': ' + R.D.STANCE_NAMES[f.stance], speak: R.D.fightLine(m, f) + ' Choose to change.', act: () => showStance(f, i) };
     });
     show({
-      title: 'Before nightfall', view: true, map: fc.fights.map((f, i) => ({ id: 'fight-' + i, label: '', x: f.x, y: f.y })), mapKey: 'A fight tonight',
+      title: 'Before nightfall', view: true, map: fights.map((f, i) => ({ id: 'fight-' + i, label: R.D.fightName(m, f).who, x: f.x, y: f.y })), mapKey: 'A fight tonight',
       paragraphs: [read], say: keepId ? null : 'Before nightfall. ' + read, status: dayLine(), keepId,
       choices: [...choices,
         { id: 'end', label: 'End the day', act: night },
@@ -812,4 +815,7 @@
   applyDisplay();
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', () => {});
   showMain();
+  // Start the Unity view loading now, behind the menus, so it's ready by the first day. Unity won't
+  // start until its canvas has a size, so the stage is kept drawn, unseen and off-screen until then.
+  if (game.graphics !== 'low' && game.graphics !== 'text') { $('stage').classList.add('warming'); view3d.load(unityRatio()); }
 })();

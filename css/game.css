@@ -79,6 +79,8 @@ body.in-view #choices { flex-direction: row; flex-wrap: wrap; max-width: none; }
 body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
 #stage { flex: 1; min-height: 0; display: flex; border: 2px solid var(--line); border-radius: 3px; overflow: hidden; background: #000; }
 #stage[hidden] { display: none; }
+/* While the Unity view starts behind the menus: drawn, so its canvas has a size, but unseen. */
+#stage.warming[hidden] { display: flex; position: fixed; left: -10000px; top: 0; width: 640px; height: 360px; visibility: hidden; }
 #view { width: 100%; height: 100%; display: block; }
 #stage { position: relative; }
 /* The Unity view sits over the 2D one once it's ready. It takes no input. */

@@ -11,8 +11,9 @@
   const TERRAIN = { moor: '#26313d', fell: '#34424f', forest: '#1d3a30', mountain: '#5a6573', lake: '#6c8ea6', perimeter: '#0b0e13' };
   const TERRAIN_HC = { mountain: '#555', lake: '#2a2a2a', perimeter: '#fff' };
 
-  // opts: { s, map, current, hushed: the Hushed to show, targets: [{x, y}] (a line goes to the first
-  // when there is only one), hc, highlight }
+  // opts: { s, map, current, hushed: the Hushed to show, targets: [{x, y, label}] (a line goes to the
+  // first when there is only one; with more, each is numbered in order, and the key names them), hc,
+  // highlight, targetKey: what the rings mean }
   function draw(canvas, { s, map, current, hushed, targets = [], hc = false, highlight = '#ffd23f', targetKey = 'Where you can head' }) {
     const target = targets.length === 1 ? targets[0] : null;
     const ctx = canvas.getContext && canvas.getContext('2d');
@@ -71,6 +72,15 @@
     }
     ctx.strokeStyle = hc ? '#fff' : highlight; ctx.lineWidth = 2.5 * k;
     for (const t of targets) { ctx.beginPath(); ctx.arc(px(t.x), py(t.y), 9 * k, 0, Math.PI * 2); ctx.stroke(); }
+    // Numbers, in the order of the buttons, so each ring can be told apart.
+    const numbered = targets.length > 1;
+    const badge = (x, y, n, br) => {
+      ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2); ctx.fillStyle = hc ? '#fff' : highlight; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke();
+      ctx.fillStyle = '#000'; ctx.font = 'bold ' + Math.round(br * 1.35) + 'px system-ui, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), x, y + br * 0.08);
+    };
+    if (numbered) targets.forEach((t, i) => badge(px(t.x) + 10 * k, py(t.y) - 10 * k, i + 1, 7 * k));
     if (!legend) return;
     // The key, beside the map.
     let lx = ox + size + 18 * k, ly = oy + 16 * k;
@@ -79,10 +89,27 @@
     ctx.font = 'bold ' + fs + 'px system-ui, Arial, sans-serif'; ctx.fillStyle = hc ? '#fff' : '#eef2f6';
     ctx.fillText('North is up', lx, ly); ly += fs * 1.9;
     ctx.font = fs + 'px system-ui, Arial, sans-serif';
+    // With room for a second column, the targets are listed there by number and name.
+    const col2 = lx + fs * 13, named = numbered && targets.some(t => t.label) && w - col2 > fs * 8;
     const rows = [
       ['me', 'You'], ['ally', 'Your commanders'], ['site', 'Site (filled: yours)'], ['held', 'Held by the Hushed'],
-      ['outpost', 'Outpost or dam'], ['mast', 'Relay mast'], ['hushed', 'Hushed you can see'], ['target', targetKey],
+      ['outpost', 'Outpost or dam'], ['mast', 'Relay mast'], ['hushed', 'Hushed you can see'], ...(named ? [] : [['target', targetKey]]),
     ];
+    if (named) {
+      let y2 = oy + 16 * k;
+      ctx.beginPath(); ctx.arc(col2 + fs * 0.5, y2, fs * 0.5, 0, Math.PI * 2); ctx.lineWidth = 1.8; ctx.strokeStyle = hc ? '#fff' : highlight; ctx.stroke();
+      ctx.font = 'bold ' + fs + 'px system-ui, Arial, sans-serif'; ctx.fillStyle = hc ? '#fff' : '#eef2f6'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(targetKey, col2 + fs * 1.5, y2); y2 += fs * 1.9;
+      targets.forEach((t, i) => {
+        badge(col2 + fs * 0.5, y2, i + 1, fs * 0.55);
+        ctx.font = fs + 'px system-ui, Arial, sans-serif'; ctx.fillStyle = hc ? '#fff' : '#d0dbe6'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        let text = t.label || '';
+        const room = w - col2 - fs * 2.5;
+        while (text.length > 3 && ctx.measureText(text).width > room) text = text.slice(0, -2).trimEnd() + '…';
+        ctx.fillText(text, col2 + fs * 1.5, y2); y2 += fs * 1.55;
+      });
+      ctx.font = fs + 'px system-ui, Arial, sans-serif';
+    }
     const s2 = fs * 0.42;
     for (const [kind, text] of rows) {
       const x = lx + s2, y = ly;
