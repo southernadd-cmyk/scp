@@ -42,7 +42,7 @@ jobs:
       - name: Gather the site
         run: |
           mkdir _site
-          cp -r index.html css js fonts img view3d cover.svg favicon.svg hub.config.json _site/
+          cp -r index.html css js fonts img view3d cover.svg cover.webp favicon.svg hub.config.json _site/
           find _site -type f | sort
 
       - uses: actions/configure-pages@v5

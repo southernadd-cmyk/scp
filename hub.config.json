@@ -5,7 +5,7 @@
   "description": "Command the last people standing in a winter valley as a silent bell makes everyone forget.",
   "version": "1.0",
   "launchPath": "./",
-  "image": "cover.svg",
+  "image": "cover.webp",
   "standalone": true,
   "profileSaves": 1,
   "hubs": {
