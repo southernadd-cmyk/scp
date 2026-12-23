@@ -31,7 +31,7 @@
   let campaign = store.read('campaign'), slot = 'campaign';
   if (!validCampaign(campaign)) campaign = null;
   function validCampaign(c) { return !!c && c.v === 3 && Number.isInteger(c.day) && Array.isArray(c.commanders) && Array.isArray(c.hushed) && !!c.garrisons && !!c.scp; }
-  function saveCampaign() { if (campaign) store.write(slot, campaign); }
+  function saveCampaign() { if (campaign) { store.write(slot, campaign); hub.achieve(ReachAchievements.signals(campaign), store.profile); } }
   const inDrill = () => !!campaign && campaign.mode === 'drill';
 
   // ── Display: the hub's settings are the starting point; a choice made here wins ──
@@ -352,6 +352,7 @@
   }
   // The end of the drill: the first silent signal, then the story (or the main menu).
   function showFinale() {
+    hub.achieve(ReachAchievements.drill(), store.profile);
     const p = R.Dr.FINALE, read = p.title + '. ' + p.text.join(' '), then = campaign.drill.then;
     show({
       title: p.title, drillPage: true, panel: p.panel, alt: p.alt, paragraphs: p.text, say: read,

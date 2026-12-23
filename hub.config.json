@@ -11,5 +11,16 @@
   "hubs": {
     "switch": true,
     "benny": false
-  }
+  },
+  "achievements": [
+    {"id": "winter-drill", "title": "Passed", "description": "Complete the winter drill."},
+    {"id": "first-recruit", "title": "A Friend in the Snow", "description": "Recruit a commander.", "progress": {"event": "commander-recruited", "target": 1}},
+    {"id": "coalition", "title": "The Coalition", "description": "Recruit eight different commanders.", "progress": {"event": "commander-recruited", "target": 8}},
+    {"id": "archivist", "title": "Archivist", "description": "Find five archive files.", "progress": {"event": "file-found", "target": 5}},
+    {"id": "ring-the-bell", "title": "Ring the Bell", "description": "Bring the Clapper to the bell."},
+    {"id": "retake-the-undercroft", "title": "Retake the Undercroft", "description": "Win the Undercroft back from the Hushed."},
+    {"id": "full-campaign", "title": "The Long Winter", "description": "Win a full campaign."},
+    {"id": "no-one-forgotten", "title": "No One Forgotten", "description": "Win a full campaign without losing a commander."},
+    {"id": "every-file", "title": "Nothing Left Unread", "description": "Find every archive file.", "progress": {"event": "file-found", "target": 15}}
+  ]
 }
