@@ -99,8 +99,8 @@
     const item = s.items[s.index];
     showHelp(item && item.el);
     $('scan-status').textContent = item ? item.label
-      : s.parked ? 'Parked. Press Enter to start scanning.'
-      : scan.mode === 'auto' ? 'Scanning' : 'Space to scan';
+      : s.parked ? 'Parked. Press your switch to start scanning.'
+      : scan.mode === 'auto' ? 'Scanning' : 'Press your Next switch to scan';
   }
 
   // ── Screens ───────────────────────────────────────────────
@@ -966,7 +966,7 @@
       }) },
       { id: 'auto', label: 'Auto scan: ' + (scan.mode === 'auto' ? 'On — One Switch' : 'Off — Two Switches'), act: disarm(() => {
         scan.mode = scan.mode === 'auto' ? 'manual' : 'auto'; savePrefs(); hub.tellScan({ autoScan: scan.mode === 'auto' }); scanner.prefsChanged();
-        again('auto', scan.mode === 'auto' ? 'Auto scan on. One switch. The highlight moves by itself; Enter chooses.' : 'Auto scan off. Two switches. Space moves the highlight; Enter chooses.');
+        again('auto', scan.mode === 'auto' ? 'Auto scan on. One switch. Wait for your choice to be highlighted, then press your switch.' : 'Auto scan off. Two switches. Next switch moves the highlight; Select switch chooses.');
       }) },
       { id: 'speed', label: 'Scan speed: ' + secs + (secs === 1 ? ' second' : ' seconds'), act: disarm(() => {
         const next = secs % 5 + 1; scan.interval = next * 1000; savePrefs(); hub.tellScan({ scanInterval: scan.interval });
@@ -1008,7 +1008,8 @@
   }
   function showHowTo(page, back, turned = false) {
     const HOW = howToPages();
-    const [title, paras, shot] = HOW[page];
+    const [title, instructions, shot] = HOW[page];
+    const paras = title === 'Switch controls' ? [instructions[scan.mode === 'auto' ? 1 : 0]] : instructions;
     const previous = (page + HOW.length - 1) % HOW.length;
     const picture = { panel: shot.art || shot.src, shot: shot.src ? shot : null, alt: shot.alt };
     const pages = HOW.length, next = (page + 1) % pages;
