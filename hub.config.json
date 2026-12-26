@@ -3,11 +3,17 @@
   "id": "unremembered",
   "title": "SCP: Unremembered",
   "description": "Command the last people standing in a winter valley as a silent bell makes everyone forget.",
-  "version": "1.0",
+  "version": "1.0 (in development)",
   "launchPath": "./",
   "image": "cover.webp",
   "standalone": true,
   "profileSaves": 1,
+  "controls": {
+    "oneSwitch": "Wait for the highlight, then press your Select switch to choose. Your optional pause switch pauses or resumes the scan.",
+    "speech": true,
+    "timers": false,
+    "twoSwitch": "Next switch moves the highlight. Select switch chooses."
+  },
   "hubs": {
     "switch": true,
     "benny": false
