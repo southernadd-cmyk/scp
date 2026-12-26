@@ -9,7 +9,7 @@ Play it: https://southernadd-cmyk.github.io/scp/
 
 ## Status
 
-Early build: the menus, Settings, the pause menu, How to Play, the switch scanner and the hub connection work. The landscape is a 2D stand-in, and the valley's rules come next. The Unity renderer comes after that.
+In development. The winter drill, the story campaign and the full campaign are playable with one or two switches. The menus, Settings, the pause menu, How to Play, speech, the switch scanner and the hub connection work. The valley can be shown in words, as a 2D picture, or in the Unity view.
 
 ## Running it
 
