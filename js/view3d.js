@@ -37,14 +37,21 @@
       if (hooks.onFail) hooks.onFail();
     }
 
+    canvas.addEventListener('webglcontextlost', () => fail(new Error('Unity lost its graphics context')));
+
+    // The bridge may signal during startup, before the loader promise resolves.
+    let signalled = false;
+    function tryReady() {
+      if (!instance || !signalled || state !== 'loading') return;
+      state = 'ready';
+      if (latest) send(latest);
+      if (state === 'ready' && hooks.onReady) hooks.onReady();
+    }
+
     // Called by unity/Assets/Plugins/WebGL/bridge.jslib.
     root.UnrememberedUnity = {
-      ready() {
-        state = 'ready';
-        if (latest) send(latest);
-        if (hooks.onReady) hooks.onReady();
-      },
-      error(message) { console.warn('Unity view:', message); },
+      ready() { signalled = true; tryReady(); },
+      error(message) { fail(new Error(message)); },
     };
 
     async function load(pixelRatio) {
@@ -79,6 +86,7 @@
           cacheControl: () => 'no-cache',
           showBanner: (msg, type) => { if (type === 'error') fail(new Error(msg)); },
         });
+        tryReady();
       } catch (e) { fail(e); }
     }
 

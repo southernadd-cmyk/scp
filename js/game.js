@@ -465,11 +465,12 @@
     return map;
   }
 
-  // Graphics: Auto, High and Standard use the Unity view once it has loaded; Low uses the 2D picture;
-  // Words only draws nothing. The 2D picture is also the stand-in while Unity loads or if it can't run.
+  // Unity startup can block the same thread that handles the switches.
+  // Only load the large build after an explicit 3D choice, never on the title.
+  const wantsUnity = () => game.graphics === 'high' || game.graphics === 'standard';
   const view3d = View3D.create($('view3d'), {
-    onReady() { $('stage').classList.remove('warming'); if (current && current.view) drawView(); },
-    onFail() { $('stage').classList.remove('warming'); $('view3d').hidden = true; $('view3d').classList.add('off'); $('view').hidden = false; if (current && current.view) drawView(); },
+    onReady() { if (current && current.view) drawView(); },
+    onFail() { $('view3d').hidden = true; $('view3d').classList.add('off'); $('view').hidden = false; if (current && current.view) drawView(); },
   });
   const unityRatio = () => game.graphics === 'high' ? Math.min(2, window.devicePixelRatio || 1) : game.graphics === 'standard' ? 0.75 : 1;
   function drawView() {
@@ -478,18 +479,18 @@
     if ((!campaign && !sc) || game.graphics === 'text') return;
     const s = sc ? sc.s : campaign, m = sc ? sc.map : mapFor(), c = sc ? sc.c : me();
     if (!sc && current && current.map) { drawMap(c, current.map, current.mapKey); return; }
+    const use3d = wantsUnity() && !view3d.failed;
     const view = {
       features: sc ? [...R.D.viewFeatures(s, m, c), ...sc.extra] : R.D.viewFeatures(s, m, c),
       hour: sc ? 3 : (R.W.DAY - c.time) / 2, quiet: R.W.quiet(s, c.x, c.y) / 100, contrast: highContrast(),
       // For the Unity view: the land around, how good to make it, and whether it may move.
-      world: R.D.worldView(s, m, c), quality: game.graphics === 'standard' ? 'standard' : 'high', motion: !reducedMotion(),
+      world: use3d ? R.D.worldView(s, m, c) : undefined, quality: game.graphics === 'standard' ? 'standard' : 'high', motion: !reducedMotion(),
     };
-    const use3d = game.graphics !== 'low' && !view3d.failed;
     if (use3d) { view3d.load(unityRatio()); view3d.setPixelRatio(unityRatio()); view3d.show(view); }
     const on3d = use3d && view3d.ready;
     $('view3d').classList.toggle('off', !on3d);
-    $('view').hidden = on3d;
-    if (on3d) return;
+    // Keep a painted canvas behind the overlay, even during a context loss.
+    $('view').hidden = false;
     const canvas = $('view'), stage = $('stage');
     const scale = { low: 0.5, standard: 0.75, high: 1, auto: Math.min(1, window.devicePixelRatio || 1) }[game.graphics] || 1;
     canvas.width = Math.max(320, Math.round(stage.clientWidth * scale));
@@ -933,7 +934,7 @@
     const disarm = fn => () => { resetArmed = false; fn(); };
     const voices = speech.voices(), cv = speech.currentVoice();
     const secs = Math.min(5, Math.max(1, Math.round(scan.interval / 1000)));
-    const G = { auto: 'Auto', high: 'High', standard: 'Standard', low: 'Low', text: 'Words only' };
+    const G = { auto: 'Auto (2D)', high: 'High (3D)', standard: 'Standard (3D)', low: 'Low (2D)', text: 'Words only' };
     const choices = [
       { id: 'tts', label: 'Text to speech: ' + (voice.enabled ? 'On' : 'Off'), act: disarm(() => {
         voice.enabled = !voice.enabled; if (!voice.enabled) speech.cancel(); savePrefs(); hub.tellVoice({ ttsEnabled: voice.enabled });
@@ -1054,7 +1055,4 @@
   applyDisplay();
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', () => {});
   showMain();
-  // Start the Unity view loading now, behind the menus, so it's ready by the first day. Unity won't
-  // start until its canvas has a size, so the stage is kept drawn, unseen and off-screen until then.
-  if (game.graphics !== 'low' && game.graphics !== 'text') { $('stage').classList.add('warming'); view3d.load(unityRatio()); }
 })();
