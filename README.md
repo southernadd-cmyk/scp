@@ -1,8 +1,10 @@
 # SCP: Unremembered
 
-A turn-based strategy game set in the world of the SCP Foundation, played entirely with one or two switches. It's built for [Benny's hub](https://github.com/NARBEHOUSE/Narbehouse.github.io) and the switch hub.
+A turn-based strategy game set in the world of the SCP Foundation, played entirely with one or two switches. The silent bell is spreading the Quiet through a winter valley, threatening people's memories and resolve. It is inspired by the turn-based exploration and multi-leader strategy of *The Lords of Midnight*.
 
-Play it: https://southernadd-cmyk.github.io/scp/
+**[Play SCP: Unremembered](https://southernadd-cmyk.github.io/scp/)** · [Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Hub accessibility guide](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md)
+
+The game uses switch-access design inspired by [Benny's Hub](https://switchedgames.org/); its current manifest opts into the Switch Game Hub.
 
 - [docs/DESIGN.md](docs/DESIGN.md): the rules, the architecture and the accessibility plan
 - [docs/STORY.md](docs/STORY.md): the story outline
@@ -10,6 +12,24 @@ Play it: https://southernadd-cmyk.github.io/scp/
 ## Status
 
 In development. The winter drill, the story campaign and the full campaign are playable with one or two switches. The menus, Settings, the pause menu, How to Play, speech, the switch scanner and the hub connection work. The valley can be shown in words, as a 2D picture, or in the Unity view.
+
+## How to play
+
+- Start with Training (the winter drill), choose Story campaign for a gentler adventure, or choose Full campaign for the standard challenge.
+- During each day, move your commanders through the valley, recruit allies, search locations, secure strongholds and find archive files. Decisions use each commander's daylight and stamina rather than a real-world timer.
+- Choose Night when ready: the Hushed move, battles resolve, and the dawn report explains what happened.
+- Keep the coalition alive and work towards stopping the bell. Ren's separate journey with the Clapper creates a parallel objective alongside the army's progress.
+
+## Accessibility and saves
+
+- **One switch:** wait for the highlight, then press your switch to choose.
+- **Two switches (manual scanning):** Next switch moves the highlight; Select switch chooses.
+- Adjust Auto Scan, scan speed, optional text-to-speech, voice, contrast and text size. The game has a words-only option and pictured views; Hear the view, Status and repeatable instructions provide information in words. It observes supported Hub display and speech preferences, with parking, optional pause and speech wait configurable in the Hub.
+- How to Play, Settings, Pause and Exit Game are available through choices. Exit Game returns to the Hub when embedded.
+- Progress (training and campaign) is stored locally for the selected Hub player profile; standalone records remain separate. Invalid Hub profile launches do not write a new shared save.
+- Automated switch, layout and integration checks are not guarantees of WCAG conformance, physical-switch acceptance or speech quality.
+
+The Hub maintainer reported physical one- and two-switch testing of the then-listed versions on 23 December 2026; see the [dated evidence](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md#evidence-available). This does not establish physical-device acceptance of later builds.
 
 ## Running it
 
