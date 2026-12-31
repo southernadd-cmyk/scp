@@ -57,6 +57,64 @@
     return out.slice(0, 4);
   }
 
+  // A course records the square the player chose, never a live reference to
+  // a moving unit or a fresh search for whichever target is nearest tomorrow.
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+  function remember(s, c, t) {
+    if (s.mode === 'drill' || s.over || !W.controllable(s, c)) return;
+    const { id, x, y } = t;
+    const label = id === 'hushed' ? 'Last Hushed sighting' : t.label;
+    c.course = { id, x, y, label };
+    if (id === 'ally') c.course.ally = s.commanders.find(o => !o.recruited && same(o, t) && W.info(o.id).short === label)?.id;
+    if (id === 'kit') c.course.kit = s.finds[x + ',' + y]?.kit;
+  }
+
+  // Also catch arrivals by hand, attack or travel through a store. Keep the
+  // receipt through the following dawn without sending anyone back there.
+  function updateCourses(s) {
+    if (s.mode === 'drill') return;
+    for (const c of s.commanders) {
+      const t = c.course;
+      if (!t) continue;
+      if (c.lost || !c.recruited || t.reached < s.day - 1) { delete c.course; continue; }
+      if (W.active(c) && same(c, t) && t.reached == null) t.reached = s.day;
+    }
+  }
+
+  function order(s, map, c) {
+    const t = c.course;
+    if (s.over || s.mode === 'drill' || !t || c.lost || !c.recruited ||
+        !['goal','deep','kit','ally','hushed','retake','safe'].includes(t.id) ||
+        typeof t.label !== 'string' || !t.label || ![t.x,t.y].every(n => Number.isInteger(n) && n >= 0 && n < map.size)) return null;
+    const target = { ...t, desc: t.label + ', ' + where(c, t) + '.' };
+    const entry = (state, reason, resume = false) => ({ commander: c.id, target, state, reason, resume });
+    if (t.reached != null || (W.active(c) && same(c, t))) return entry('Reached', 'Destination reached on day ' + (t.reached ?? s.day) + '.');
+    if (!W.controllable(s, c)) return entry('Blocked', c.away ? 'Away from the valley.' : 'Cannot receive orders.');
+    if (t.id === 'ally') {
+      const ally = W.get(s, t.ally);
+      if (!ally || ally.lost || ally.recruited || ally.away || !same(ally, t)) return entry('Blocked', 'This ally is no longer waiting there.');
+    }
+    if (t.id === 'kit' && (!t.kit || s.finds[t.x + ',' + t.y]?.kit !== t.kit)) return entry('Blocked', 'That kit is no longer there.');
+    if (c.hidden) return entry('Blocked', 'Come out of hiding first.');
+    if (!c.time || !c.stamina) return entry('Blocked', c.time ? 'Rest until dawn.' : 'No daylight left.');
+    const dir = bearing(c, t).dir;
+    if (dir !== c.facing && A.turnWarning(s, c, dir)) return entry('Urgent', 'Dangerous turn. Check the view.');
+    const facing = { ...c, facing: dir };
+    const next = W.ahead(facing);
+    if (W.info(c.id).immune && W.enemyAt(s, next.x, next.y)) return entry('Urgent', 'Hushed ahead. Move by hand to pass.');
+    const block = W.moveBlock(s, map, facing);
+    if (block) return entry('Blocked', block === 'perimeter' ? 'The fence blocks the way.' : 'Danger ahead. Check the view.');
+    if (W.resolveStep(s, c) <= 2) return entry('Urgent', 'Low resolve. Review before marching.', true);
+    if (seenHushed(s).some(h => M.steps(c, h) <= 2)) return entry('Urgent', 'Hushed nearby. Review before marching.', true);
+    return entry('Ready', where(c, t) + ' to go.', true);
+  }
+
+  function orders(s, map) {
+    const priority = { Urgent: 0, Blocked: 1, Reached: 2, Ready: 3 };
+    return s.commanders.map(c => order(s, map, c)).filter(Boolean)
+      .sort((a, b) => priority[a.state] - priority[b.state]);
+  }
+
   // Turn towards (tx, ty) and take up to `most` steps (by default, until daylight or stamina runs out). After each step, afterStep() runs the day's
   // anomalies and returns what was said. Stops on arrival, at a place, when something is said, when
   // a turn would be dangerous, when the way is blocked, or with the Hushed or an anomaly just ahead.
@@ -69,6 +127,12 @@
       const warn = b.dir !== c.facing && A.turnWarning(s, c, b.dir);
       if (warn) { stop = { kind: 'warning', text: warn }; break; }
       c.facing = b.dir;
+      // A bend can put danger directly ahead even when the previous heading
+      // was clear. Ren can still choose to pass the Hushed with Move ahead.
+      const next = W.ahead(c);
+      if (s.mode !== 'drill' && W.info(c.id).immune && W.enemyAt(s, next.x, next.y)) {
+        stop = { kind: 'contact' }; break;
+      }
       const res = W.move(s, map, c);
       if (!res.ok) { stop = { kind: 'blocked', block: res.block }; break; }
       steps++;
@@ -76,6 +140,7 @@
       said.push(...news);
       if (news.length) { stop = { kind: 'news' }; break; }
       if (c.x === tx && c.y === ty) { stop = { kind: 'arrived' }; break; }
+      if (s.mode !== 'drill' && W.recruitable(s, c).length) { stop = { kind: 'ally' }; break; }
       if (map.place(c.x, c.y)) { stop = { kind: 'place' }; break; }
       const front = W.ahead(c);
       if (W.enemyAt(s, front.x, front.y) || W.scpAt(s, front.x, front.y)) { stop = { kind: 'contact' }; break; }
@@ -103,5 +168,5 @@
     };
   }
 
-  return { SIGHT, bearing, seenHushed, targets, march, preview };
+  return { SIGHT, bearing, seenHushed, targets, march, preview, remember, updateCourses, order, orders };
 });

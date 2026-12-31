@@ -263,11 +263,11 @@
   function courseWords(map, c, t, p) {
     const who = W.info(c.id).short;
     if (!p.steps) {
-      const why = p.stop && p.stop.kind === 'warning' ? p.stop.text : p.stop && p.stop.kind === 'blocked' ? (BLOCK_WORDS[p.stop.block] || 'The way is blocked.') : 'Already there.';
+      const why = p.stop && p.stop.kind === 'contact' ? 'Hushed ahead. Use Move ahead to pass them.' : p.stop && p.stop.kind === 'warning' ? p.stop.text : p.stop && p.stop.kind === 'blocked' ? (BLOCK_WORDS[p.stop.block] || 'The way is blocked.') : 'Already there.';
       return t.desc + ' ' + who + ' can\'t set off that way now. ' + why;
     }
     const dark = p.dark && (!p.stop || p.stop.kind !== 'arrived');
-    const stop = dark ? ' and run out of daylight' : { arrived: ' and arrive', place: ' and stop ' + whereIs(map, p.end.x, p.end.y), contact: ' and stop with something just ahead',
+    const stop = dark ? ' and run out of daylight' : { ally: ' and meet a possible recruit', arrived: ' and arrive', place: ' and stop ' + whereIs(map, p.end.x, p.end.y), contact: ' and stop with something just ahead',
       blocked: p.stop && p.stop.block === 'night' ? ' and run out of daylight' : p.stop && p.stop.block === 'enemy-ahead' ? ' and stop facing the enemy' : ' and find the way blocked', warning: ' and stop before a dangerous turn' }[p.stop ? p.stop.kind : ''] || '';
     const out = [t.desc, 'Today ' + who + ' would march ' + p.steps + (p.steps === 1 ? ' square' : ' squares') + stop + ', using ' + hours(p.hours) + ' and ' + p.stamina + ' stamina.'];
     if (p.left > 0) out.push(p.left + (p.left === 1 ? ' square' : ' squares') + ' would be left.');
