@@ -63,8 +63,14 @@ window.layoutAudit = async function () {
     await click('Back'); await click('Back'); await click('Main menu');
     await click('Settings'); measure('settings'); await click('Back');
     await click('How to Play'); measure('how to play 1');
-    for (let i = 2; i <= Number(document.getElementById("status").textContent.split(" of ")[1]); i++) { await click('Next page'); measure('how to play ' + i); }
-    await click('Back');
+    const guidePages = Number(document.getElementById('status').textContent.split(' of ')[1]);
+    for (let i = 2; i <= guidePages; i++) {
+      await click('Next page'); measure('how to play ' + i);
+      if (!document.getElementById('status').textContent.startsWith('Page ' + i + ' of ' + guidePages)) problems.push('guide counter on page ' + i);
+    }
+    if ([...document.querySelectorAll('#choices .btn')].some(b => b.textContent === 'Next page')) problems.push('guide wraps after last page');
+    await click('Previous'); measure('guide previous from end');
+    await click('Next page'); await click('Finish guide');
     await click('Continue'); measure('view');
     await click('Actions'); measure('actions');
     await click('Map'); measure('map'); await click('Back');
@@ -86,6 +92,12 @@ window.layoutAudit = async function () {
     d.drill.step = 13; localStorage.setItem(key, JSON.stringify(d));
     await click('Main menu'); await click('Continue training'); measure('drill scene page');
     await click('Continue'); await click('Pause'); await click('Skip training');
+    measure('skip training confirmation');
+    if (localStorage.getItem(key) === null) problems.push('drill deleted before confirmation');
+    await click('Keep training'); measure('skip training cancellation');
+    if (localStorage.getItem(key) === null) problems.push('drill deleted on cancellation');
+    await click('Skip training'); await click('Skip and return to main menu');
+    if (localStorage.getItem(key) !== null) problems.push('confirmed skip did not discard drill save');
     await click('Field guide');
     for (let i = 1; i <= 8; i++) { measure('field guide ' + i); await click(i < 8 ? 'Next' : 'Back'); }
   }

@@ -94,6 +94,21 @@ test('input sensitivity rejects a press too soon after the last, and ignores its
   assert.equal(r.s.state.index, 1);
 });
 
+test('Next then Select immediately chooses, but a second Select inside its cooldown does not', () => {
+  const r = rig({ filter: 300 });
+  r.s.open(r.items(2));
+  r.s.keyDown('Space'); r.s.keyUp('Space');
+  r.s.keyDown('Enter'); r.s.keyUp('Enter');
+  assert.deepEqual(r.chosen, ['c0']);
+  r.s.keyDown('Space'); r.s.keyUp('Space'); // too soon after Next, independently ignored
+  r.s.keyDown('Enter'); r.s.keyUp('Enter'); // too soon after Select
+  assert.deepEqual(r.chosen, ['c0']);
+  r.tick(300);
+  r.s.keyDown('Space'); r.s.keyUp('Space');
+  r.s.keyDown('Enter'); r.s.keyUp('Enter');
+  assert.deepEqual(r.chosen, ['c0', 'c1']);
+});
+
 test('a valid short press counts: no minimum press length', () => {
   const r = rig({ filter: 300 });
   r.s.open(r.items(2));
