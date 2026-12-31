@@ -58,3 +58,68 @@ test('the six new archive files can be found, and the ninth name is found when t
   assert.ok(s.files.includes('f15'));
   assert.strictEqual(D.hours(1), 'half an hour');
 });
+
+test('orders survive dawn and profile reload without spending daylight or moving automatically', () => {
+  const { s, map } = fresh();
+  const ren = W.get(s, 'ren'), mara = W.get(s, 'mara');
+  const goal = Rt.targets(s, map, ren)[0];
+  Rt.remember(s, ren, goal);
+  Rt.remember(s, mara, Rt.targets(s, map, mara)[0]);
+  ren.time = 1;
+  assert.equal(Rt.march(s, map, ren, goal.x, goal.y, () => A.day(s, map)).steps, 1);
+  assert.equal(Rt.order(s, map, ren).state, 'Blocked');
+  const square = [ren.x, ren.y];
+  require('../js/rules/night.js').night(s, map);
+  Rt.updateCourses(s);
+  const data = new Map();
+  const profile = id => require('../js/store.js').createStore({ mode: 'profile', id },
+    { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) });
+  profile('a'.repeat(32)).write('campaign', s);
+  assert.equal(profile('b'.repeat(32)).read('campaign'), null);
+  const saved = profile('a'.repeat(32)).read('campaign'), c = W.get(saved, 'ren');
+  const before = JSON.stringify(saved);
+  assert.equal(Rt.orders(saved, map).length, 2);
+  const o = Rt.order(saved, map, c);
+  assert.ok(o.resume);
+  assert.deepEqual([o.target.x, o.target.y], [goal.x, goal.y]);
+  assert.deepEqual([c.x, c.y], square);
+  Rt.preview(saved, map, c, o.target.x, o.target.y);
+  assert.equal(JSON.stringify(saved), before);
+});
+
+test('a sighting stays put, and a manual arrival lasts through only the next dawn', () => {
+  const { s, map } = fresh();
+  const c = W.get(s, 'mara'), h = s.hushed[0];
+  h.x = c.x + 2; h.y = c.y;
+  const t = Rt.targets(s, map, c).find(t => t.id === 'hushed');
+  Rt.remember(s, c, t);
+  assert.equal(Rt.order(s, map, c).state, 'Urgent');
+  h.x = 3; h.y = 3;
+  assert.equal(Rt.order(s, map, c).target.x, t.x);
+  c.x = t.x; c.y = t.y;
+  Rt.updateCourses(s);
+  c.x--; s.day++;
+  Rt.updateCourses(s);
+  assert.equal(Rt.order(s, map, c).state, 'Reached');
+  assert.equal(Rt.order(s, map, c).resume, false);
+  s.day++;
+  Rt.updateCourses(s);
+  assert.equal(Rt.orders(s, map).length, 0);
+});
+
+test('a discovery interrupts a saved course and Ren must pass danger manually', () => {
+  const { s, map } = fresh();
+  const c = W.get(s, 'ren'), t = Rt.targets(s, map, c)[0];
+  Rt.remember(s, c, t);
+  const result = Rt.march(s, map, c, t.x, t.y, () => ['Discovered a file.']);
+  assert.equal(result.steps, 1);
+  assert.equal(result.stop.kind, 'news');
+  Object.assign(s.hushed[0], W.ahead(c));
+  assert.equal(Rt.order(s, map, c).resume, false);
+  assert.equal(Rt.march(s, map, c, t.x, t.y, () => []).steps, 0);
+  assert.equal(c.course.id, 'goal');
+  delete c.course;
+  s.mode = 'drill';
+  Rt.remember(s, c, t);
+  assert.equal(c.course, undefined);
+});

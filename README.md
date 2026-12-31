@@ -17,6 +17,8 @@ In development. The winter drill, the story campaign and the full campaign are p
 
 - Start with Training (the winter drill), choose Story campaign for a gentler adventure, or choose Full campaign for the standard challenge.
 - During each day, move your commanders through the valley, recruit allies, search locations, secure strongholds and find archive files. Decisions use each commander's daylight and stamina rather than a real-world timer.
+- In a campaign, choose **Chart course** and pick a destination. **Save course** remembers it without moving. **March** saves it and starts travelling. Each commander keeps their own destination in your profile. A Hushed sighting marks the last known square.
+- Check **Commander orders** from the final dawn report or the Commanders menu. **Continue course** shows the route again. Choose **March** to move, change the destination or clear it. Travel stops for discoveries, danger and decisions. Nobody marches automatically at dawn.
 - Choose Night when ready: the Hushed move, battles resolve, and the dawn report explains what happened.
 - Keep the coalition alive and work towards stopping the bell. Ren's separate journey with the Clapper creates a parallel objective alongside the army's progress.
 

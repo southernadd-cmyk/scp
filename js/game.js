@@ -31,7 +31,7 @@
   let campaign = store.read('campaign'), slot = 'campaign';
   if (!validCampaign(campaign)) campaign = null;
   function validCampaign(c) { return !!c && c.v === 3 && Number.isInteger(c.day) && Array.isArray(c.commanders) && Array.isArray(c.hushed) && !!c.garrisons && !!c.scp; }
-  function saveCampaign() { if (campaign) { store.write(slot, campaign); hub.achieve(ReachAchievements.signals(campaign), store.profile); } }
+  function saveCampaign() { if (campaign) { ReachRoute.updateCourses(campaign); store.write(slot, campaign); hub.achieve(ReachAchievements.signals(campaign), store.profile); } }
   const inDrill = () => !!campaign && campaign.mode === 'drill';
 
   // ── Display: the hub's settings are the starting point; a choice made here wins ──
@@ -593,7 +593,12 @@
       { id: 'hear', label: 'Hear the view', act: () => speech.speak(R.D.viewLong(campaign, m, c)) },
       { id: 'status', label: 'Status', act: () => speech.speak(R.D.status(campaign, m, c)) },
     ];
-    if (!c.hidden && c.time > 0) choices.push({ id: 'course', label: 'Chart course', speak: 'Chart course. March as far as today allows in one go.', act: () => showCourse() });
+    const order = R.Rt.order(campaign, m, c);
+    if (order && order.state !== 'Reached') {
+      const label = order.resume ? 'Continue course' : 'Review course';
+      choices.push({ id: 'course', label, help: order.target.label + '. ' + order.reason,
+        speak: label + '. ' + order.target.label + '. ' + order.reason, act: () => savedCourse(order) });
+    } else if (!c.hidden && c.time > 0) choices.push({ id: 'course', label: 'Chart course', speak: 'Chart course. March as far as today allows in one go.', act: () => showCourse() });
     choices.push({ id: 'map', label: 'Map', speak: 'Map of the valley', act: () => showMap() });
     if (!c.hidden) choices.push({ id: 'search', label: 'Search', act: () => done(R.D.findWords(campaign, W.search(campaign, c), c), 'search') });
     for (const t of W.recruitable(campaign, c)) {
@@ -655,6 +660,46 @@
   }
 
   // ── Chart course and the map ──────────────────────────────
+  // Reading an order never moves anyone. Only March commits the preview.
+  function showCommanderOrders(back, page = 0) {
+    const all = R.Rt.orders(campaign, mapFor()), size = 3;
+    const batch = all.slice(page * size, page * size + size);
+    const lines = batch.map(o => W0(R.W.get(campaign, o.commander)) + ' · ' + o.state + ' · ' + o.target.label + '. ' + o.reason);
+    const choices = [];
+    for (const o of batch) {
+      const c = R.W.get(campaign, o.commander);
+      if (o.state === 'Reached' || !R.W.controllable(campaign, c)) continue;
+      const label = (o.resume ? 'Review ' : 'Command ') + W0(c);
+      choices.push({ id: 'order-' + c.id, label, speak: label + '. ' + o.target.label, act: () => {
+        const previous = campaign.current;
+        campaign.current = c.id;
+        if (o.resume) showCoursePreview(o.target, true, () => {
+          campaign.current = previous;
+          showCommanderOrders(back, page);
+        });
+        else { saveCampaign(); showView(); }
+      } });
+    }
+    if (all.length > size) choices.push({ id: 'more', label: 'More orders', act: () => showCommanderOrders(back, (page + 1) * size < all.length ? page + 1 : 0) });
+    choices.push({ id: 'back', label: 'Back', act: back });
+    show({ title: 'Commander orders', paragraphs: lines, say: lines.join(' '), choices });
+  }
+
+  function savedCourse(o) {
+    if (o.resume) { showCoursePreview(o.target, true); return; }
+    const c = me(), text = o.state + '. ' + o.reason;
+    show({ title: o.target.label, paragraphs: [text], say: W0(c) + '. ' + o.target.label + '. ' + text,
+      choices: [
+        ...(!c.hidden && c.time > 0 ? [{ id: 'change', label: 'Chart course', act: () => showCourse() }] : []),
+        { id: 'clear', label: 'Clear course', act: clearCourse },
+        { id: 'back', label: 'Back', act: () => showActions('course') },
+      ] });
+  }
+  function clearCourse() {
+    delete me().course;
+    saveCampaign();
+    showView('actions', 'Course cleared.', false, 'Course cleared.');
+  }
   function showCourse(keepId = null) {
     const c = me(), m = mapFor(), ts = R.Rt.targets(campaign, m, c);
     const intro = 'Choose where to head. ' + W0(c) + ' marches as far as today allows, and stops at places, anomalies and the Hushed.';
@@ -667,16 +712,25 @@
   const W0 = c => R.W.info(c.id).short;
   const cap = t => t[0].toUpperCase() + t.slice(1);
   // Before marching: how far, what it costs, and what's known to be near the way.
-  function showCoursePreview(t) {
+  function showCoursePreview(t, continuing = false, back = null) {
     const c = me(), m = mapFor(), p = R.Rt.preview(campaign, m, c, t.x, t.y), words = R.D.courseWords(m, c, t, p);
     show({
       title: 'March to ' + t.label + '?', view: true, map: [t], paragraphs: [words], say: words, status: dayLine(c),
-      choices: [...(p.steps ? [{ id: 'march', label: 'March', act: () => marchTo(t) }] : []),
-        { id: 'back', label: 'Back', act: () => showCourse('to-' + t.id) }],
+      choices: [...(p.steps ? [{ id: 'march', label: 'March', act: () => marchTo(t, continuing) }] : []),
+        ...(inDrill() ? [] : continuing ? [
+          { id: 'change', label: 'Change course', act: () => showCourse() },
+          { id: 'clear', label: 'Clear course', act: clearCourse },
+        ] : [{ id: 'save-course', label: c.course ? 'Replace course' : 'Save course', speak: 'Remember this destination without moving.', act: () => {
+          R.Rt.remember(campaign, c, t); saveCampaign();
+          const note = 'Course saved for ' + W0(c) + '. ' + t.label + '.';
+          showView('actions', note, false, note);
+        } }]),
+        { id: 'back', label: 'Back', act: back || (() => continuing ? showActions('course') : showCourse('to-' + t.id)) }],
     });
   }
-  function marchTo(t) {
+  function marchTo(t, continuing) {
     const c = me(), m = mapFor();
+    if (!continuing && !inDrill()) R.Rt.remember(campaign, c, t);
     const res = R.Rt.march(campaign, m, c, t.x, t.y, () => afterAct());
     saveCampaign();
     if (checkEndNow()) return;
@@ -684,7 +738,7 @@
       status(res.stop.kind === 'warning' ? res.stop.text : res.stop.kind === 'blocked' ? (R.D.BLOCK_WORDS[res.stop.block] || 'You can\'t go that way.') : 'Already there.');
       return;
     }
-    const why = { arrived: 'Arrived.', place: 'Stopped at ' + R.D.whereIs(m, c.x, c.y).replace(/^(at|on|in) /, '') + '.', contact: 'Stopped: something is just ahead.',
+    const why = { arrived: 'Arrived at ' + t.label + '.', ally: 'Stopped near a possible recruit. Check Actions.', place: 'Stopped at ' + R.D.whereIs(m, c.x, c.y).replace(/^(at|on|in) /, '') + '.', contact: 'Stopped: something is just ahead.',
       warning: res.stop && res.stop.text, blocked: res.stop && (R.D.BLOCK_WORDS[res.stop.block] || 'The way is blocked.'), news: '' }[res.stop ? res.stop.kind : ''] || '';
     const note = [W0(c) + ' marched ' + res.steps + (res.steps === 1 ? ' square.' : ' squares.'), why, ...res.said].filter(Boolean).join(' ');
     showView('actions', [note, R.D.whereIs(m, c.x, c.y) + '. ' + R.D.view(campaign, m, c)].join(' '), false, note);
@@ -721,6 +775,7 @@
         campaign.current = o.id; saveCampaign(); showView();
       } };
     });
+    if (R.Rt.orders(campaign, m).length) choices.push({ id: 'orders', label: 'Commander orders', act: () => showCommanderOrders(() => showCommanders(p, 'orders')) });
     if (pages > 1) choices.push({ id: 'more', label: 'More commanders', speak: 'More commanders, page ' + ((p + 1) % pages + 1) + ' of ' + pages, act: () => showCommanders((p + 1) % pages, 'more') });
     choices.push({ id: 'back', label: 'Back', act: () => showView('commanders') });
     const intro = list.length ? 'Choose who to command. Now: ' + R.W.info(c.id).short + '.' : 'No one else is with you yet. Recruit commanders by reaching them in person.';
@@ -826,12 +881,18 @@
   }
   function showReport(pages, i) {
     const last = i === pages.length - 1;
-    const text = pages[i];
+    const orders = last ? R.Rt.orders(campaign, mapFor()) : [];
+    const summary = ['Urgent', 'Blocked', 'Reached', 'Ready'].map(state => {
+      const count = orders.filter(o => o.state === state).length;
+      return count ? count + ' ' + state.toLowerCase() : '';
+    }).filter(Boolean).join(', ');
+    const text = pages[i] + (summary ? ' Orders: ' + summary + '.' : '');
     show({
       title: 'Dawn, day ' + campaign.day, view: !campaign.over, drillWait: true, paragraphs: [text], say: (i === 0 ? 'Dawn report. ' : '') + text,
       status: 'Report ' + (i + 1) + ' of ' + pages.length,
       choices: [
         { id: 'next', label: last ? (campaign.over ? 'Continue' : 'Back to the day') : 'Next', act: () => last ? showView() : showReport(pages, i + 1) },
+        ...(orders.length ? [{ id: 'orders', label: 'Commander orders', act: () => showCommanderOrders(() => showReport(pages, i)) }] : []),
         { id: 'again', label: 'Hear it again', act: () => speech.speak(text) },
       ],
     });
