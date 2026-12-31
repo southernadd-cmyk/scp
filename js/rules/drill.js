@@ -175,7 +175,7 @@
     return [
       'The winter drill, a week before the solstice. Take the grey team\'s tower, and learn how everything works.',
       st ? 'Step ' + (s.drill.step + 1) + ' of ' + STEPS.length + ', ' + st.title + ': ' + st.task.join(' ') : 'The drill is done.',
-      'To leave the drill, choose Skip training in Pause.',
+      'To take a break without losing progress, choose Main menu in Pause. To discard your drill progress, choose Skip training.',
     ];
   }
 

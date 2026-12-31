@@ -332,6 +332,20 @@
     leaveDrill();
     if (then) startCampaign(then); else showMain('training');
   }
+  // Skipping is different from leaving for later: finishDrill removes the separate drill save.
+  // Keep the safe choice first and open on the usual blank scan stop.
+  function confirmSkipDrill() {
+    const then = campaign.drill.then;
+    const q = 'Skipping deletes your saved winter drill progress. To take a break and continue training later, choose Main menu from Pause instead.'
+      + (then ? ' If you skip, the ' + (then === 'full' ? 'full' : 'story') + ' campaign begins.' : ' Skipping returns to the main menu; your campaign is unchanged.');
+    show({
+      title: 'Skip the winter drill?', paragraphs: [q], say: q, plain: true,
+      choices: [
+        { id: 'keep', label: 'Keep training', act: () => showPause('continue') },
+        { id: 'skip', label: then ? 'Skip and begin campaign' : 'Skip and return to main menu', act: finishDrill },
+      ],
+    });
+  }
   // A step's page: what it teaches, with a picture (or the anomaly in the view), then the task.
   function showDrillStep(st, then) {
     const n = campaign.drill.step + 1, total = R.Dr.STEPS.length;
@@ -936,7 +950,7 @@
         { id: 'files', label: 'Files', speak: 'Archive files, ' + campaign.files.length + ' found', act: () => showFiles() },
         { id: 'howto', label: 'How to Play', act: () => showHowTo(0, () => showPause('howto')) },
         { id: 'guide', label: 'Field guide', act: () => showGuide(0, () => { drillNote('guide'); showPause('guide'); }) },
-        ...(inDrill() ? [{ id: 'skip', label: 'Skip training', speak: campaign.drill.then ? 'Skip training, and begin the story' : 'Skip training', act: finishDrill }] : []),
+        ...(inDrill() ? [{ id: 'skip', label: 'Skip training', speak: campaign.drill.then ? 'Skip training, and begin the story' : 'Skip training', act: confirmSkipDrill }] : []),
         { id: 'main', label: 'Main menu', speak: 'Main menu. Your game is saved.', act: () => showMain('continue') },
         { id: 'exit', label: 'Exit Game', act: exitGame },
       ],
@@ -1068,22 +1082,23 @@
     out.splice(at, 0, ...jobs);
     return out;
   }
-  function showHowTo(page, back, turned = false) {
+  function showHowTo(page, back, keepId = null) {
     const HOW = howToPages();
     const [title, instructions, shot] = HOW[page];
     const paras = title === 'Switch controls' ? [instructions[scan.mode === 'auto' ? 1 : 0]] : instructions;
-    const previous = (page + HOW.length - 1) % HOW.length;
     const picture = { panel: shot.art || shot.src, shot: shot.src ? shot : null, alt: shot.alt };
-    const pages = HOW.length, next = (page + 1) % pages;
-    const read = title + '. ' + paras.join(' ');
+    const pages = HOW.length, last = page === pages - 1;
+    const counter = 'Page ' + (page + 1) + ' of ' + pages;
+    const read = counter + '. ' + title + '. ' + paras.join(' ') + (last ? ' End of guide. Choose Finish guide to go back.' : '');
     show({
-      ...picture, manual: true, plain: true, title: 'How to Play: ' + title, paragraphs: paras, keepId: turned ? 'next' : null, say: read,
-      status: 'Page ' + (page + 1) + ' of ' + pages,
+      ...picture, manual: true, plain: true, title: 'How to Play: ' + title, paragraphs: paras, keepId, say: read,
+      status: counter + (last ? ' — End of guide' : ''),
       choices: [
-        { id: 'next', label: 'Next page', act: () => showHowTo(next, back, true) },
-        { id: 'previous', label: 'Previous', act: () => showHowTo(previous, back, true) },
+        ...(last ? [{ id: 'finish', label: 'Finish guide', act: back }]
+          : [{ id: 'next', label: 'Next page', act: () => showHowTo(page + 1, back, 'next') }]),
+        ...(page > 0 ? [{ id: 'previous', label: 'Previous', act: () => showHowTo(page - 1, back, 'previous') }] : []),
         { id: 'read', label: 'Read aloud', act: () => speech.speak(read) },
-        { id: 'back', label: 'Back', act: back },
+        ...(!last ? [{ id: 'back', label: 'Back', act: back }] : []),
       ],
     });
   }
