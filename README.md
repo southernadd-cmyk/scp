@@ -11,14 +11,14 @@ The game uses switch-access design inspired by [Benny's Hub](https://switchedgam
 
 ## Status
 
-In development. The winter drill, the story campaign and the full campaign are playable with one or two switches. The menus, Settings, the pause menu, How to Play, speech, the switch scanner and the hub connection work. The valley can be shown in words, as a 2D picture, or in the Unity view.
+In development. The winter drill, the story campaign and the full campaign are playable with one or two switches. The menus, Settings, the pause menu, How to Play, speech, the switch scanner and the hub connection work. The valley opens with a painted 2D view by default. Under **Settings → Graphics**, choose **High (3D)** or **Standard (3D)** to opt into the Unity view, **Auto (2D)** or **Low (2D)** for painted scenes, or **Words only**. The painted view remains in place while Unity loads and is used if the 3D build or required graphics support is unavailable. The Unity view is presentation only: the same switch choices still control the game.
 
 ## How to play
 
 - Start with Training (the winter drill), choose Story campaign for a gentler adventure, or choose Full campaign for the standard challenge.
 - During each day, move your commanders through the valley, recruit allies, search locations, secure strongholds and find archive files. Decisions use each commander's daylight and stamina rather than a real-world timer.
 - In a campaign, choose **Chart course** and pick a destination. **Save course** remembers it without moving. **March** saves it and starts travelling. Each commander keeps their own destination in your profile. A Hushed sighting marks the last known square.
-- Check **Commander orders** from the final dawn report or the Commanders menu. **Continue course** shows the route again. Choose **March** to move, change the destination or clear it. Travel stops for discoveries, danger and decisions. Nobody marches automatically at dawn.
+- Check **Commander orders** from the final dawn report or the Commanders menu when a remembered course is present. Orders are listed as Urgent, Blocked, Reached or Ready with a reason; **Continue course** shows a route preview, and **Review course** explains a course that cannot currently resume. Select **March** when you want to move, or change or clear the destination. Travel stops for discoveries, danger and decisions. Nobody marches automatically at dawn.
 - Choose Night when ready: the Hushed move, battles resolve, and the dawn report explains what happened.
 - Keep the coalition alive and work towards stopping the bell. Ren's separate journey with the Clapper creates a parallel objective alongside the army's progress.
 
