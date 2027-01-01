@@ -124,7 +124,7 @@
       const w = drillWords;
       spec = { ...spec, title: w(spec.title), status: w(spec.status), say: w(spec.say),
         paragraphs: (spec.paragraphs || []).map(p => typeof p === 'string' ? w(p) : { ...p, text: w(p.text) }),
-        choices: spec.choices.map(c => ({ ...c, label: w(c.label), speak: w(c.speak) })) };
+        choices: spec.choices.map(c => ({ ...c, label: w(c.label), summary: w(c.summary), speak: w(c.speak) })) };
       // The coach: on every screen of the drill, the one choice to make next. The highlight starts
       // on it, and it is said after the screen.
       const tip = !spec.drillPage ? R.Dr.coach(campaign, spec.choices) : null;
@@ -140,6 +140,7 @@
     document.body.classList.toggle('manual', !!spec.manual);
     document.body.classList.toggle('in-view', !!spec.view);
     document.body.classList.toggle('doc', !spec.view);
+    document.body.classList.toggle('roster-screen', !!spec.roster);
     drawTitleArt(spec);
     drawLabel(spec.view && !spec.drillPage ? '' : spec.label || 'SCP Foundation · Reach Command');
     drawPanel(spec);
@@ -157,6 +158,11 @@
     const items = spec.choices.map(c => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn'; b.textContent = c.label;
+      if (c.summary) {
+        const detail = document.createElement('span');
+        detail.className = 'roster-summary'; detail.textContent = ' ' + c.summary;
+        b.classList.add('roster-entry'); b.append(detail);
+      }
       const item = { id: c.id, label: c.label, speak: c.speak, el: b, activate: () => c.act() };
       // Game screens (and menus that ask, with help: true) look up each choice's help by its id.
       const help = c.help || (spec.view || spec.help ? GameText.helpFor(c.id) : '');
@@ -174,7 +180,8 @@
     $('coach').hidden = !spec.coach; $('coach-text').textContent = spec.coach || '';
     $('help').hidden = !!spec.coach || !items.some(i => i.el.dataset.help); $('help').textContent = '';
     // Long lists split into two columns, read top to bottom then left to right, so they never scroll.
-    const many = !spec.view && items.length > 6;
+    const many = !spec.view && (items.length > 6 || (spec.roster && items.length > 3));
+    box.classList.toggle('roster', !!spec.roster);
     box.classList.toggle('many', many);
     box.style.gridTemplateRows = many ? 'repeat(' + Math.ceil(items.length / 2) + ', auto)' : '';
     if (fresh) {
@@ -781,19 +788,20 @@
     const list = campaign.commanders.filter(o => o.recruited && !o.lost && o.id !== c.id)
       .sort((a, b) => R.M.steps(a, c) - R.M.steps(b, c));
     const size = 5, pages = Math.max(1, Math.ceil(list.length / size)), p = Math.min(page, pages - 1);
+    const seen = R.Rt.seenHushed(campaign), risks = R.A.nightRisks(campaign);
     const choices = list.slice(p * size, p * size + size).map(o => {
-      const ok = R.W.controllable(campaign, o);
+      const ready = R.D.rosterReady(campaign, o, seen, risks);
       const job = R.W.JOBS[R.W.info(o.id).job];
-      return { id: 'c-' + o.id, help: job ? job[0] + ': ' + job[1] : '', label: R.W.info(o.id).short + (o.time > 0 ? '' : ' (day done)'), speak: R.D.rosterLine(campaign, m, o) + (ok ? '' : ' Without Mara, they can\'t be given orders.'), act: () => {
-        if (!ok) { status(R.W.info(o.id).short + ' can\'t be given orders without Mara.'); return; }
+      return { id: 'c-' + o.id, help: job ? job[0] + ': ' + job[1] : '', label: R.W.info(o.id).short, summary: ready.summary, speak: R.D.rosterLine(campaign, m, o, ready), act: () => {
+        if (!R.W.controllable(campaign, o)) { status(R.W.info(o.id).short + (o.away > 0 ? ' is recovering at Lanternhold.' : ' cannot receive orders.')); return; }
         campaign.current = o.id; saveCampaign(); showView();
       } };
     });
     if (R.Rt.orders(campaign, m).length) choices.push({ id: 'orders', label: 'Commander orders', act: () => showCommanderOrders(() => showCommanders(p, 'orders')) });
     if (pages > 1) choices.push({ id: 'more', label: 'More commanders', speak: 'More commanders, page ' + ((p + 1) % pages + 1) + ' of ' + pages, act: () => showCommanders((p + 1) % pages, 'more') });
     choices.push({ id: 'back', label: 'Back', act: () => showView('commanders') });
-    const intro = list.length ? 'Choose who to command. Now: ' + R.W.info(c.id).short + '.' : 'No one else is with you yet. Recruit commanders by reaching them in person.';
-    show({ title: 'Commanders', paragraphs: [intro], keepId, say: intro, status: pages > 1 ? 'Page ' + (p + 1) + ' of ' + pages : '', choices });
+    const intro = list.length ? 'Now: ' + R.W.info(c.id).short + '. Daylight in hours · Stamina out of 100.' : 'No one else is with you yet. Recruit commanders by reaching them in person.';
+    show({ title: 'Commanders', roster: true, paragraphs: [intro], keepId, say: intro, status: pages > 1 ? 'Page ' + (p + 1) + ' of ' + pages : '', choices });
   }
 
   // SCP-049: speaking to it. The safe "walk on" is listed last, as the way back.

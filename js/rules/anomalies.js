@@ -266,18 +266,22 @@
   }
 
   // Before night: who is in danger tonight. The game always asks first when this isn't empty.
-  function nightWarnings(s) {
+  function nightRisks(s) {
     const out = [];
+    const add = (c, label, text) => out.push({ commander: c.id, label, text });
     const z = s.scp.s173;
-    if (!z.contained) for (const c of s.commanders) if (isActive(c) && M.steps(c, z) <= 3) out.push('The sculpture is ' + squares(M.steps(c, z)) + ' from ' + short(c.id) + ', and nobody can watch it in the dark.');
+    if (!z.contained) for (const c of s.commanders) if (isActive(c) && M.steps(c, z) <= 3) add(c, 'Sculpture near', 'The sculpture is ' + squares(M.steps(c, z)) + ' from ' + short(c.id) + ', and nobody can watch it in the dark.');
     const pale = s.scp.s096;
-    if (pale.hunting) { const t = W.get(s, pale.hunting); if (t && isActive(t)) out.push('Something pale is coming for ' + short(t.id) + '. They are safest at a site.'); }
+    if (pale.hunting) { const t = W.get(s, pale.hunting); if (t && isActive(t)) add(t, 'Pale pursuer', 'Something pale is coming for ' + short(t.id) + '. They are safest at a site.'); }
     const carrier = s.commanders.find(c => c.item === 'clapper' && isActive(c));
-    if (carrier && M.steps(carrier, s.scp.s106) <= 6 && !DEEP.includes(placeId(carrier.x, carrier.y))) out.push('The dark stain is close to ' + short(carrier.id) + ', who is not in deep cells.');
+    if (carrier && M.steps(carrier, s.scp.s106) <= 6 && !DEEP.includes(placeId(carrier.x, carrier.y))) add(carrier, 'Dark stain near', 'The dark stain is close to ' + short(carrier.id) + ', who is not in deep cells.');
     const doc = s.scp.s049;
-    for (const c of s.commanders) if (isActive(c) && !W.info(c.id).immune && M.steps(c, doc) <= 2 && W.resolveStep(s, c) <= threshold(s)) out.push('The physician is near ' + short(c.id) + ', whose resolve has failed.');
+    for (const c of s.commanders) if (isActive(c) && !W.info(c.id).immune && M.steps(c, doc) <= 2 && W.resolveStep(s, c) <= threshold(s)) add(c, 'Physician near', 'The physician is near ' + short(c.id) + ', whose resolve has failed.');
     return out;
   }
+
+  // Keep the Night forecast's existing words and order.
+  const nightWarnings = s => nightRisks(s).map(r => r.text);
 
   // ── Warnings in the view ────────────────────────────────
   function warnings(s, map, c) {
@@ -405,7 +409,7 @@
 
   return {
     DOORS, DEEP, KIT_WORDS, sector, lakeSquares, lose, drop999,
-    day, turnWarning, nightWarnings, night, dawn, fight682, warnings, threshold,
+    day, turnWarning, nightRisks, nightWarnings, night, dawn, fight682, warnings, threshold,
     canRecontain, recontain, metPhysician, meet, speak049,
     doorHere, storeExits, storeAtNight, useStore,
     has999, can999, take999, pass999To, pass999, presences,
