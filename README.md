@@ -34,6 +34,12 @@ In development. The winter drill, the story campaign and the full campaign are p
 
 The Hub maintainer reported physical one- and two-switch testing of the then-listed versions on 23 December 2026; see the [dated evidence](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md#evidence-available). This does not establish physical-device acceptance of later builds.
 
+## Offline play through the Switch Game Hub
+
+The game publishes a verified offline package containing the same painted 2D campaign, guides, fonts, and optional Unity 3D view as the online release. Once the Hub offers the download, install it before disconnecting, then choose **Play offline**. High or Standard graphics still require a working Unity/WebGL 2 browser; the painted 2D view remains available if that view cannot run. Game progress is stored per profile separately from the game files, and the browser may remove downloaded files if its storage is cleared or reclaimed.
+
+Offline speech uses an available device-local voice without changing the saved voice preference, or visible text if no local voice is available. **I Need Help** also displays the request as text and attempts only local speech. Device speech availability and audible output vary.
+
 ## Running it
 
 ```

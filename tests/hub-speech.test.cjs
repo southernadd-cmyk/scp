@@ -90,3 +90,19 @@ test('hub voice: a line refused as finished straight away does not hold the scan
   const hub = hubPage(); hub.api.speak = (caller, text, done) => { done('disabled'); return true; };
   const r = rig({ hub }); let ends = 0; r.speech.speak('x', () => ends++); assert.equal(ends, 1); assert.deepEqual(r.said(), []);
 });
+
+test('offline pinned even with network available uses local voice and never asks lender; preference unchanged',()=>{
+ const r=rig();r.win.location.search='?hubOffline=1&hubOfflineVersion='+'a'.repeat(64);r.win.navigator={onLine:true};
+ // Recreate only the speech adapter with controlled actual device list.
+ const cloud={name:'Cloud',lang:'en-GB',localService:false},local={name:'Device',lang:'en-GB',localService:true};
+ r.voice.voiceName='Cloud';let calls=[],done=0;
+ const speech=createSpeech(r.voice,{win:r.win,synth:{getVoices:()=>[cloud,local],cancel(){},speak(u){calls.push(u);}},Utterance:function(t){this.text=t;},setTimer:()=>1,clearTimer(){},announce(){}});
+ speech.speak('hello',()=>done++);assert.equal(calls[0].voice,local);assert.deepEqual(r.hub.lines,[]);assert.equal(done,0);
+ calls[0].onend();assert.equal(done,1);assert.equal(r.voice.voiceName,'Cloud');
+ r.voice.enabled=false;speech.help(()=>done++);assert.equal(calls[1].voice,local);calls[1].onerror();assert.equal(done,2);assert.match(speech.offlineNotice(),/unavailable/);assert.equal(r.voice.voiceName,'Cloud');
+});
+test('offline without a known local voice immediately releases normal speech and forced Help',()=>{
+ const r=rig();r.win.navigator={onLine:false};r.voice.voiceName='Cloud';let calls=[],done=0,shown=[];
+ const speech=createSpeech(r.voice,{win:r.win,synth:{getVoices:()=>[{name:'Cloud',lang:'en-GB',localService:false},{name:'Unknown',lang:'en-GB'}],cancel(){},speak(u){calls.push(u);}},Utterance:function(t){this.text=t;},setTimer:()=>{throw Error('must release immediately');},clearTimer(){},announce:t=>shown.push(t)});
+ speech.speak('next',()=>done++);speech.help(()=>done++);assert.equal(done,2);assert.deepEqual(calls,[]);assert.deepEqual(r.hub.lines,[]);assert.match(shown[1],/I need help/);assert.equal(r.voice.voiceName,'Cloud');assert.match(speech.offlineNotice(),/unavailable/);
+});
