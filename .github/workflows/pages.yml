@@ -41,9 +41,18 @@ jobs:
 
       - name: Gather the site
         run: |
-          mkdir _site
-          cp -r index.html css js fonts img view3d cover.svg cover.webp favicon.svg hub.config.json _site/
+          node tools/package-site.cjs _site
           find _site -type f | sort
+
+      # Unity builds can arrive directly on main, so verify the exact staged
+      # snapshot (including its current original 3D view) before publication.
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium --only-shell
+
+      - name: Disconnected campaign acceptance
+        run: node tools/check-offline.cjs
 
       - uses: actions/configure-pages@v5
 

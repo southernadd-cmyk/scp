@@ -83,7 +83,9 @@
           matchWebGLToCanvasSize: true,
           // Unity keeps its own copy of the build. Ask the server each time whether it has changed, so a
           // new build shows straight away; an unchanged one is a quick 'not modified'.
-          cacheControl: () => 'no-cache',
+          // A pinned offline launch must not mix this snapshot with Unity's
+          // separate version-unaware IndexedDB/CacheStorage contents.
+          cacheControl: () => new URLSearchParams(location.search).get('hubOffline') === '1' ? 'no-store' : 'no-cache',
           showBanner: (msg, type) => { if (type === 'error') fail(new Error(msg)); },
         });
         tryReady();

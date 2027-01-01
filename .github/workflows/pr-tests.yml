@@ -14,3 +14,18 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+
+  offline-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: node tools/package-site.cjs _site
+      - run: node tools/check-offline.cjs

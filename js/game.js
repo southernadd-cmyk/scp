@@ -62,13 +62,25 @@
   function saveDisplay() { store.write('display', display); applyDisplay(); }
 
   // ── Speech, the hub and the scanner ───────────────────────
+  const offlineSpeech = () => navigator.onLine === false || new URLSearchParams(location.search).get('hubOffline') === '1';
+  function refreshOfflineSpeech() {
+    const el = $('offline-speech-note');
+    if (!el) return;
+    const notice = speech.offlineNotice();
+    el.hidden = !notice;
+    el.textContent = notice ? notice + '. Text remains available. Your saved voice is unchanged.' : '';
+  }
   const speech = GameSpeech.createSpeech(voice, {
     synth: window.speechSynthesis || null,
     Utterance: window.SpeechSynthesisUtterance || null,
     setTimer: (f, ms) => setTimeout(f, ms), clearTimer: id => clearTimeout(id),
     // Screen readers hear game messages through the live region when the game's own speech is off.
-    announce: text => { if (!voice.enabled) { const a = $('announcer'); a.textContent = ''; a.textContent = text; } },
+    onOfflineStatus: refreshOfflineSpeech,
+    announce: text => { if (!voice.enabled || offlineSpeech()) { const a = $('announcer'); a.textContent = ''; a.textContent = text; } },
   });
+  window.speechSynthesis?.addEventListener?.('voiceschanged', refreshOfflineSpeech);
+  window.addEventListener('online', refreshOfflineSpeech);
+  window.addEventListener('offline', refreshOfflineSpeech);
   // In the drill, the enemy is the grey team: a drill team standing in for the Hushed.
   function drillWords(t) {
     if (!inDrill() || typeof t !== 'string') return t;
@@ -152,6 +164,9 @@
       if (typeof t === 'string') p.textContent = t; else { p.textContent = t.text; p.className = t.className || ''; }
       return p;
     }));
+    if (['SCP: Unremembered', 'Settings'].includes(spec.title)) {
+      const notice = document.createElement('p'); notice.id = 'offline-speech-note'; notice.className = 'note'; notice.hidden = true; body.append(notice); refreshOfflineSpeech();
+    }
     $('stage').hidden = !(spec.view && game.graphics !== 'text');
     if (spec.view) drawView();
     const box = $('choices');
@@ -1005,7 +1020,7 @@
     $('status').textContent = GameSpeech.HELP_CALL;
     const a = $('announcer'); a.textContent = ''; a.textContent = GameSpeech.HELP_CALL;
     scanner.hold();
-    speech.help(() => scanner.release());
+    speech.help(() => { if (speech.offlineNotice() === 'Offline speech unavailable') $('status').textContent = GameSpeech.HELP_CALL + ' Offline speech unavailable: this request is shown as text.'; scanner.release(); });
   }
 
   // ── Settings, in Benny's order ────────────────────────────
@@ -1023,13 +1038,13 @@
         voice.enabled = !voice.enabled; if (!voice.enabled) speech.cancel(); savePrefs(); hub.tellVoice({ ttsEnabled: voice.enabled });
         again('tts', voice.enabled ? 'Text to speech on' : 'Text to speech off');
       }) },
-      { id: 'voice', label: 'Voice: ' + (cv ? cv.name : 'system default'), act: disarm(() => {
+      ...(!offlineSpeech() ? [{ id: 'voice', label: 'Voice: ' + (cv ? cv.name : 'system default'), act: disarm(() => {
         if (voices.length < 2) { again('voice', 'No other voices on this device'); return; }
         const i = (Math.max(0, voices.indexOf(cv)) + 1) % voices.length;
         voice.voiceName = voices[i].name; voice.voiceIndex = i; savePrefs();
         hub.tellVoice({ voiceName: voice.voiceName, voiceIndex: i });
         again('voice', 'Voice: ' + voice.voiceName);
-      }) },
+      }) }] : []),
       { id: 'contrast', label: 'Contrast: ' + (highContrast() ? 'High' : 'Standard'), act: disarm(() => {
         display.contrast = !highContrast(); saveDisplay(); again('contrast', highContrast() ? 'High contrast on' : 'Standard contrast');
       }) },
