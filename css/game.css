@@ -187,3 +187,17 @@ body.in-view #choices .btn { flex: 1 1 9rem; text-align: center; }
   .manual #body { line-height: 1.25; }
   .manual #page { gap: 8px; }
 }
+
+/* Roster resources and risk flags sit inside the existing choice, never another scan stop.
+   Use an inline detail in short and narrow windows; the full words may wrap, never clip. */
+#choices.roster .roster-entry { line-height: 1.23; padding-block: 6px; }
+#choices.roster .roster-summary { display: block; font-size: .88em; font-weight: 500; }
+@media (max-height: 600px), (max-width: 600px) {
+  body.roster-screen #doc-label { display: none; }
+  body.roster-screen #screen { gap: 4px; }
+  body.roster-screen #screen-title { margin-top: 0; padding-bottom: 1px; }
+  body.roster-screen #page { padding: 4px 10px; border-left-width: 4px; }
+  #choices.roster { gap: 4px; }
+  #choices.roster .btn { min-height: 44px; padding: 3px 8px; line-height: 1.14; }
+  #choices.roster .roster-summary { display: inline; font-size: max(16px, .85em); line-height: 1.14; }
+}

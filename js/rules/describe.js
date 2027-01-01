@@ -146,12 +146,36 @@
     return bits.join(' ');
   }
 
-  // For the Commanders list: short label and spoken line.
-  function rosterLine(s, map, c) {
-    const i = W.info(c.id);
-    const away = c.away > 0 ? ' Recovering at Lanternhold.' : '';
-    const job = W.JOBS[i.job];
-    return i.name + ', ' + whereIs(map, c.x, c.y) + '. ' + (c.time > 0 ? hours(c.time) + ' left.' : 'Day done.') + away + (job ? ' Job: ' + job[0] + '. ' + job[1] : '');
+  // Readiness on the roster uses only the same facts known to Status, Map and the Night forecast.
+  // Having daylight and stamina does not promise a legal move or a safe march.
+  function rosterReady(s, c, seenHushed = [], risks = A.nightRisks(s)) {
+    const active = W.active(c), controllable = W.controllable(s, c), immune = W.info(c.id).immune;
+    const flags = [];
+    if (c.away > 0) flags.push('Recovering');
+    else if (!controllable) flags.push('No orders');
+    if (c.stamina <= 0) flags.push('Exhausted');
+    if (c.hidden) flags.push('Hidden');
+    if (active && !immune) {
+      if (W.enemyAt(s, c.x, c.y)) flags.push('Hushed here');
+      else if (seenHushed.some(h => M.steps(c, h) <= 2)) flags.push('Hushed nearby');
+      if (W.resolveStep(s, c) <= 2) flags.push('Low resolve');
+    }
+    const dangers = active ? risks.filter(r => r.commander === c.id) : [];
+    const resources = (c.time > 0 ? c.time / 2 + 'h' : 'Day done') + ' · ' + c.stamina + '/' + W.MAX_STAMINA;
+    const summary = resources + (flags.length || dangers.length ? ' · ' + [...flags, ...dangers.map(r => r.label)].join(' · ') : '');
+    return { controllable, summary, flags, dangers };
+  }
+
+  // The roster's exact resources, current conditions, location and job, spoken on its existing stop.
+  function rosterLine(s, map, c, ready = rosterReady(s, c)) {
+    const i = W.info(c.id), job = W.JOBS[i.job];
+    const words = [i.name + ', ' + whereIs(map, c.x, c.y) + '.', c.time > 0 ? hours(c.time) + ' of daylight left.' : 'Day done.',
+      'Stamina ' + c.stamina + ' of ' + W.MAX_STAMINA + '.'];
+    for (const flag of ready.flags) words.push(
+      flag === 'Recovering' ? 'Recovering at Lanternhold.' : flag === 'No orders' ? 'Cannot receive orders.' : flag === 'Exhausted' ? 'Too exhausted to move until dawn.' : flag + '.');
+    for (const danger of ready.dangers) words.push(danger.text);
+    if (job) words.push('Job: ' + job[0] + '. ' + job[1]);
+    return words.join(' ');
   }
 
   const BLOCK_WORDS = {
@@ -325,5 +349,5 @@
     return out;
   }
 
-  return { termsWords, STANCE_NAMES, oddsWords, fightName, fightLine, forecastWords, courseWords, viewFeatures, worldView, view, viewLong, whereIs, status, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
+  return { termsWords, STANCE_NAMES, oddsWords, fightName, fightLine, forecastWords, courseWords, viewFeatures, worldView, view, viewLong, whereIs, status, rosterReady, rosterLine, inFront, BLOCK_WORDS, findWords, reportPages, endPages, hours, people, DIR_WORDS };
 });
